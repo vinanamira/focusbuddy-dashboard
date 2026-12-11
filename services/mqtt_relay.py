@@ -3,8 +3,13 @@
 Firmware ESP32 DevKit saat ini publish ke broker.emqx.io, topik focusbuddy/stage3/icha/sensors, ±1 kali per detik:
     {"device": "ESP32", "timestamp_ms": 10000, "session_active": true,
      "light_raw": 820, "temperature": 27.5, "humidity": 65, "motion": 0}
-Relay ini mengubahnya ke format focusbuddy/sensor di README lalu mengirimnya ke broker lokal, jadi backend,
-inference service, dan dashboard Streamlit tidak perlu diubah. Arahnya satu: dari EMQX ke lokal saja.
+Status sesi dikirim alat ke topik focusbuddy/stage3/icha/session setiap kali berubah (QoS 1, retained):
+    {"state": "start"}   kamera melihat pengguna duduk belajar
+    {"state": "pause"}   kamera tidak melihat pengguna
+    {"state": "stop"}    sesi selesai
+Relay ini mengubahnya ke format focusbuddy/sensor di README (status sesi jadi timer_state) lalu mengirimnya ke broker
+lokal, jadi backend, inference service, dan dashboard Streamlit tidak perlu diubah.
+Arahnya satu: dari EMQX ke lokal saja.
 
     python services/mqtt_relay.py                        # broker lokal di localhost:1883
     python services/mqtt_relay.py --to-broker mosquitto  # di Docker (docker compose --profile alat up -d)
@@ -26,10 +31,16 @@ import paho.mqtt.client as mqtt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from focusbuddy.config import (  # noqa: E402
-    DEFAULT_BROKER, DEFAULT_PORT, DEVICE_BROKER, DEVICE_PORT, TOPIC_DEVICE_SENSORS, TOPIC_SENSOR,
+    DEFAULT_BROKER, DEFAULT_PORT, DEVICE_BROKER, DEVICE_PORT, TOPIC_DEVICE_SENSORS, TOPIC_DEVICE_SESSION, TOPIC_SENSOR,
 )
 
 MAX_PAYLOAD_BYTES = 16 * 1024
+# Nama status dari alat -> timer_state di kontrak focusbuddy/sensor. Beberapa ejaan diterima supaya firmware leluasa.
+STATES = {
+    "start": "running", "started": "running", "running": "running", "resume": "running",
+    "pause": "paused", "paused": "paused",
+    "stop": "idle", "stopped": "idle", "end": "idle",
+}
 
 
 def _number(value: object) -> float | int | None:
@@ -45,33 +56,56 @@ def _bit(value: object) -> int | None:
     return value if value in (0, 1) and isinstance(value, int) else None
 
 
+def parse_state(payload: object) -> str:
+    """{"state": "start"} atau teks "start" -> timer_state. Galat menyebut nilai yang diterima."""
+    raw = payload.get("state") if isinstance(payload, dict) else payload
+    state = STATES.get(str(raw).strip().lower()) if isinstance(raw, str) else None
+    if state is None:
+        raise ValueError(f'status sesi "{raw}" tidak dikenal, pakai "start", "pause", atau "stop"')
+    return state
+
+
 class Translator:
     """Ubah payload firmware ke kontrak focusbuddy/sensor.
 
-    Firmware tidak mengirim ID sesi: relay membuatnya sendiri ("E" + jam mulai) setiap session_active berubah
-    jadi true, atau saat timestamp_ms mundur (ESP32 restart). elapsed_s dihitung dari timestamp_ms.
+    Status sesi diambil dari topik sesi. Sebelum ada pesan di topik itu (firmware lama), dipakai session_active.
+    Firmware tidak mengirim ID sesi: relay membuatnya sendiri ("E" + jam mulai) setiap sesi mulai,
+    atau saat timestamp_ms mundur (ESP32 restart). elapsed_s dihitung dari timestamp_ms.
     """
 
     def __init__(self) -> None:
         self.session_id: str | None = None
         self.start_ms: int | None = None
         self.last_ms: int | None = None
+        self.state: str | None = None  # dari topik sesi: running | paused | idle
+        self.last: dict = {}  # pesan sensor terakhir, dikirim ulang saat status sesi berubah
+
+    def set_state(self, state: str) -> bool:
+        changed = state != self.state
+        self.state = state
+        return changed
 
     def __call__(self, data: dict) -> dict:
-        active = data.get("session_active", True) not in (False, 0, "false")  # tanpa kolom ini: anggap aktif
+        self.last = data
+        if self.state is not None:
+            timer_state = self.state
+        else:
+            # Tanpa kolom ini: anggap tidak aktif, supaya relay yang baru menyala tidak membuat sesi palsu.
+            active = data.get("session_active") in (True, 1, "true")
+            timer_state = "running" if active else "idle"
         ms = data.get("timestamp_ms")
         ms = ms if isinstance(ms, int) and not isinstance(ms, bool) and ms >= 0 else None
         rebooted = ms is not None and self.last_ms is not None and ms < self.last_ms
         self.last_ms = ms if ms is not None else self.last_ms
 
-        if not active:
+        if timer_state == "idle":
             self.session_id = self.start_ms = None
         elif self.session_id is None or rebooted:
             self.session_id = time.strftime("E%H%M%S")
             self.start_ms = ms
 
         out = {
-            "timer_state": "running" if active else "idle",
+            "timer_state": timer_state,
             "light": _number(data.get("light_raw")),
             "temperature": _number(data.get("temperature")),
             "humidity": _number(data.get("humidity")),
@@ -89,6 +123,7 @@ def main() -> None:
     ap.add_argument("--from-broker", default=DEVICE_BROKER)
     ap.add_argument("--from-port", type=int, default=DEVICE_PORT)
     ap.add_argument("--from-topic", default=TOPIC_DEVICE_SENSORS)
+    ap.add_argument("--session-topic", default=TOPIC_DEVICE_SESSION)
     ap.add_argument("--to-broker", default=DEFAULT_BROKER)
     ap.add_argument("--to-port", type=int, default=DEFAULT_PORT)
     args = ap.parse_args()
@@ -106,22 +141,36 @@ def main() -> None:
         if reason_code.is_failure:
             print(f"{args.from_broker} menolak sambungan: {reason_code}")
             return
-        client.subscribe(args.from_topic, qos=0)
-        print(f"Tersambung ke {args.from_broker}:{args.from_port}, menunggu pesan di {args.from_topic}")
+        client.subscribe([(args.from_topic, 0), (args.session_topic, 1)])
+        print(f"Tersambung ke {args.from_broker}:{args.from_port}, menunggu pesan di {args.from_topic} "
+              f"dan {args.session_topic}")
+
+    def forward(data: dict) -> None:
+        local.publish(TOPIC_SENSOR, json.dumps(translate(data)), qos=0)
+        stats["sent"] += 1
 
     def on_message(client, userdata, msg):
         try:
             if len(msg.payload) > MAX_PAYLOAD_BYTES:
                 raise ValueError(f"pesan terlalu besar ({len(msg.payload)} byte)")
-            data = json.loads(msg.payload)
+            text = msg.payload.decode("utf-8")
+            if msg.topic == args.session_topic:
+                try:
+                    payload = json.loads(text)
+                except ValueError:
+                    payload = text  # teks biasa juga boleh, mis. start
+                if translate.set_state(parse_state(payload)):
+                    print(f"Status sesi dari alat: {translate.state}")
+                    forward(translate.last)  # langsung kabari backend, tanpa menunggu bacaan sensor berikutnya
+                return
+            data = json.loads(text)
             if not isinstance(data, dict):
                 raise ValueError("pesan harus berupa objek JSON")
         except (ValueError, UnicodeDecodeError) as exc:
             stats["bad"] += 1
-            print(f"Pesan dilewati: {exc}")
+            print(f"Pesan {msg.topic} dilewati: {exc}")
             return
-        local.publish(TOPIC_SENSOR, json.dumps(translate(data)), qos=0)
-        stats["sent"] += 1
+        forward(data)
 
     remote = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"focusbuddy-relay-in-{suffix}")
     remote.on_connect = on_connect

@@ -72,5 +72,6 @@ TOPIC_COMMAND = f"{TOPIC_PREFIX}/command"        # inference service -> ESP32 De
 DEVICE_BROKER = "broker.emqx.io"
 DEVICE_PORT = 1883
 TOPIC_DEVICE_SENSORS = f"{TOPIC_PREFIX}/stage3/icha/sensors"
+TOPIC_DEVICE_SESSION = f"{TOPIC_PREFIX}/stage3/icha/session"  # {"state": "start" | "pause" | "stop"}, tiap berubah
 
 BUZZ_COOLDOWN_S = 60  # buzzer maksimal sekali per menit saat prediksi HIGH
