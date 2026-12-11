@@ -314,9 +314,8 @@ class TestSensorOnlyFirmware:
         live = client.get("/api/live", headers=auth).json()
         assert live["sensor"] is None and live["env"] is None and live["recommendations"] == []
 
-    def test_idle_device_is_not_recorded(self, client: TestClient, auth: dict[str, str]) -> None:
+    def test_web_session_decides_recording(self, client: TestClient, auth: dict[str, str]) -> None:
+        # session_active=false dari alat (timer_state idle) tetap dicatat selama sesi web berjalan.
+        assert _post(client, "sensor", self._only_sensor(timer_state="idle")).json()["stored"] is False
         start_session(client, auth)
-        idle = _post(client, "sensor", self._only_sensor(timer_state="idle")).json()
-        running = _post(client, "sensor", self._only_sensor()).json()
-        assert idle["stored"] is False and running["stored"] is True
-        assert client.get("/api/live", headers=auth).json()["timerState"] == "running"
+        assert _post(client, "sensor", self._only_sensor(timer_state="idle")).json()["stored"] is True

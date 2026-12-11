@@ -30,7 +30,6 @@ FB.onReady(() => {
     readings: [],    // {tS, light, temperature, humidity, motion}
     sensor: null,
     dock: null,      // status dok terakhir; null = alat tidak mengirim status dok (HP diangkat tidak terukur)
-    timerState: null, // status sesi di alat: running | idle | paused | completed (data hanya dicatat saat running)
     vision: null,
     phoneVisible: null,
     online: data.device.online,
@@ -52,7 +51,6 @@ FB.onReady(() => {
   function applyLive(live) {
     st.sensor = live.sensor;
     st.dock = live.dock;
-    st.timerState = live.timerState;
     st.vision = live.vision;
     st.phoneVisible = live.phoneVisible;
     st.online = live.online;
@@ -75,7 +73,6 @@ FB.onReady(() => {
     else if (type === "sensor") {
       st.sensor = d.sensor;
       st.dock = d.dock;
-      st.timerState = d.timerState;
       st.online = true;
       if (!act || act.status === "running") {
         st.readings.push(Object.assign({ tS: elapsed() }, d.sensor));
@@ -278,8 +275,6 @@ FB.onReady(() => {
     $("#level-bar").textContent = lv.name;
     $("#level-text").textContent = level
       ? LEVEL_TEXT[level]
-      : st.online && act && st.timerState && st.timerState !== "running"
-        ? "Sesi di alat belum dimulai, jadi datanya belum dicatat. Tekan tombol sesi di ESP32."
       : st.online
         ? "Belum ada tebakan dari model. Jalankan services/inference_service.py di laptop."
         : "Alat belum mengirim data. Pastikan ESP32 menyala dan tersambung ke Wi-Fi yang ada internetnya.";

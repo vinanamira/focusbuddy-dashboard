@@ -145,7 +145,7 @@ Tanpa Docker: `python services\mqtt_relay.py` (broker lokal di `localhost:1883`)
 - Relay butuh internet. Kalau log menulis `0 pesan diteruskan`, cek ESP32 menyala, tersambung Wi-Fi, dan topiknya sama.
   Identifier topik (`icha`) diatur di `TOPIC_DEVICE_SENSORS` di `focusbuddy/config.py`.
 - Firmware ini belum mengirim status dok HP dan data ESP32-CAM, jadi "HP diangkat" dan kamera di dashboard belum terisi.
-- Data hanya dicatat saat sesi di alat aktif (`session_active: true`) dan ada sesi yang dimulai di web. FocusBuddy dipakai saat belajar, bukan pemantauan 24 jam.
+- Sesi dimulai, dijeda, dan diakhiri dari web. ESP32 dianggap menyala terus untuk deteksi; data hanya dicatat selama ada sesi web yang berjalan (bukan pemantauan 24 jam). `session_active` dari alat tidak dipakai untuk mencatat.
 - LDR di alat: makin tinggi makin terang (lampu mati ±600–1000, lampu nyala ±3000). Di bawah `FB_TARGET__LIGHT_MIN` (bawaan 2000) web menyarankan menyalakan lampu belajar.
 - Broker publik tidak berpassword: siapa pun bisa membaca dan mengirim ke topik itu. Cukup untuk prototipe; untuk
   demo final, arahkan firmware ke Mosquitto di laptop (`<IP laptop>:1883`) dengan format `focusbuddy/sensor`, lalu relay tidak dipakai lagi.

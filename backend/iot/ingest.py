@@ -81,8 +81,9 @@ class Ingestor:
             async def add(db: AsyncSession, s: StudySession, at: datetime) -> list[SessionEvent]:
                 return self._add_sensor(db, s, at, msg, change)
 
-            # Hanya dicatat saat sesi di alat berjalan: FocusBuddy alat untuk belajar, bukan pemantauan 24 jam.
-            result = await self._store(now, add) if msg.timer_state == "running" else IngestResult(accepted=True)
+            # Pencatatan mengikuti sesi di web (Mulai sesi sampai Akhiri sesi), bukan session_active dari alat:
+            # ESP32 dianggap menyala terus untuk deteksi, keputusan timer di tangan pengguna.
+            result = await self._store(now, add)
             self.hub.publish(
                 "sensor",
                 {
