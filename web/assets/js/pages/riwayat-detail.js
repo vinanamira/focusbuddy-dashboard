@@ -33,10 +33,11 @@ FB.onReady(async () => {
     || (s.dataSource === "device" ? "Tingkat distraksi belum bisa dihitung" : "Data alat tidak masuk");
   const counted = s.pickups != null; // null: alat tidak mengirim status dok, jadi HP diangkat tidak terukur
   const pomo = s.method === "pomodoro";
-  const sub = `${pomo ? `Pomodoro ${s.preset}` : "Fokus Bebas"} selama ${s.minutes} menit.` +
+  const kind = pomo ? `Pomodoro ${s.preset}` : s.method === "alat" ? "Sesi dari alat" : "Fokus Bebas";
+  const sub = `${kind} selama ${s.minutes} menit.` +
     (counted ? ` HP diangkat ${s.pickups} kali${s.streak ? `, fokus terpanjang ${s.streak}` : ""}.` : "") +
     (!s.level && s.dataSource === "device" ? " Belum ada tebakan model selama sesi ini." : "");
-  const chips = [`${s.minutes} menit`, pomo ? `${s.cycles} putaran` : "Fokus Bebas"]
+  const chips = [`${s.minutes} menit`, pomo ? `${s.cycles} putaran` : FB.METHOD[s.method]]
     .concat(counted ? [`${s.pickups}× HP diangkat`] : []);
   const levelText = s.level ? `Distraksi ${lv.name.toLowerCase()}` : lv.name;
   const perMin = counted ? s.pickups / Math.max(1, s.minutes) : null;
@@ -55,7 +56,7 @@ FB.onReady(async () => {
 
   $("#content").innerHTML =
     `<section class="hero row-sm wrap-sm">` +
-    `<div class="hero-top mobile-only full"><span>${pomo ? `Pomodoro ${s.preset}` : "Fokus Bebas"}</span><span class="badge-sm ${lv.cls}">${lv.name}</span></div>` +
+    `<div class="hero-top mobile-only full"><span>${kind}</span><span class="badge-sm ${lv.cls}">${lv.name}</span></div>` +
     FB.buddyHTML({ face: lv.face, text: FB.clock(s.minutes * 60), badge: s.level === "LOW" ? "ok" : s.level ? "warn" : "", size: "sm" }) +
     `<div class="hero-body"><h2>${title}</h2><p>${FB.esc(sub)}</p><div class="chips desktop-only">${chips.map((c) => `<span class="chip">${FB.esc(c)}</span>`).join("")}</div></div>` +
     `<div class="hero-side desktop-only"><span class="badge-sm ${lv.cls}">${levelText}</span></div>` +

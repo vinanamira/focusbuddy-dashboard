@@ -94,7 +94,7 @@
   // Sesi atau hari tanpa data alat: backend sengaja tidak menebak tingkatnya.
   FB.NO_LEVEL = { cls: "gray", name: "Belum ada data", face: "idle" };
   FB.lv = (level) => FB.LEVEL[level] || FB.NO_LEVEL;
-  FB.METHOD = { pomodoro: "Pomodoro", bebas: "Fokus Bebas" };
+  FB.METHOD = { pomodoro: "Pomodoro", bebas: "Fokus Bebas", alat: "Dari alat" }; // alat: sesi dimulai kamera
 
   const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];

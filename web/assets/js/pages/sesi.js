@@ -5,9 +5,11 @@
  * - Setelah itu: WebSocket /api/live/ws untuk data baru (lihat FB.api.live di api.js).
  * - Waktu sesi = elapsedS dari server + jam browser, jadi tidak terpengaruh jam laptop yang beda.
  *
- * Tiga tampilan:
- *   pomodoro  sesi dari Mulai Sesi dengan metode Pomodoro (ada siklus + rekomendasi ruang)
- *   bebas     sesi dari Mulai Sesi dengan Fokus Bebas (rekomendasi ruang, tanpa siklus)
+ * Sesi dimulai, dijeda, dan diakhiri alat (kamera), jadi halaman ini tanpa tombol sesi: hanya menampilkan statusnya.
+ * Tampilan:
+ *   alat      sesi yang dimulai alat (tanpa metode dan durasi, karena alat tidak mengirimnya)
+ *   pomodoro  sesi lama dengan metode Pomodoro (ada siklus + rekomendasi ruang)
+ *   bebas     sesi lama dengan Fokus Bebas (rekomendasi ruang, tanpa siklus)
  *   pantau    belum ada sesi: data alat tetap tampil, tapi tidak disimpan sampai sesi dimulai
  */
 FB.onReady(() => {
@@ -103,17 +105,13 @@ FB.onReady(() => {
   const subtitle = {
     pomodoro: "", // diisi tiap detik (putaran berubah)
     bebas: "Fokus Bebas",
+    alat: "Dimulai dan dijeda otomatis oleh kamera",
     pantau: "Belum ada sesi · data langsung dari alat, belum disimpan",
   };
   $("#subtitle").textContent = subtitle[mode];
   $("#events-bottom").hidden = false;
   $("#rec-card").hidden = false;
   if (mode === "pomodoro") { $("#cycle-d").hidden = false; $("#cycle-m").hidden = false; }
-  if (mode === "pantau") {
-    $("#pause").hidden = true;
-    $("#end").className = "btn btn-primary btn-sm";
-    $("#end").textContent = "Mulai sesi";
-  }
   $("#legend-d").innerHTML = FB.legend("sm");
   $("#legend-m").innerHTML = FB.legend("sm");
   $("#recheck").innerHTML = FB.icon("refresh") + $("#recheck").textContent;
@@ -243,11 +241,16 @@ FB.onReady(() => {
     } else if (mode === "bebas") {
       sub = `Sudah berjalan ${FB.clock(e)} · tanpa batas waktu`;
       screen = FB.clock(e);
+    } else if (mode === "alat") {
+      sub = paused
+        ? "Kamera tidak melihatmu di meja. Sesi lanjut sendiri saat kamu kembali."
+        : `Sudah berjalan ${FB.clock(e)} · dimulai alat`;
+      screen = FB.clock(e);
     } else {
       title = "Belum ada sesi berjalan";
       sub = st.online
-        ? "Alat sudah mengirim data. Tekan Mulai sesi supaya hasilnya tersimpan di Riwayat."
-        : "Alat belum mengirim data. Nyalakan alat, lalu tekan Mulai sesi.";
+        ? "Alat sudah mengirim data. Sesi mulai sendiri saat kamera melihatmu duduk belajar."
+        : "Alat belum mengirim data. Nyalakan alat, lalu duduk dan mulai belajar.";
       screen = "--:--";
       if (!level) face = "idle";
     }
@@ -256,7 +259,6 @@ FB.onReady(() => {
     $("#hero-sub").textContent = sub;
     const badge = paused || !level ? "" : level === "LOW" ? "ok" : "warn";
     setHTML("#hero-buddy", FB.buddyHTML({ face, text: screen, badge, size: "sm", float: !paused }));
-    $("#pause").textContent = paused ? "Lanjutkan" : "Jeda";
 
     // Angka ringkas
     const minis = (cls) => [
@@ -323,7 +325,7 @@ FB.onReady(() => {
     // Kejadian
     const evs = act
       ? st.events.slice().reverse().slice(0, 8).map(([t, text, lvl]) => [FB.clock(t), text, lvl])
-      : [["–", "Kejadian dicatat setelah kamu menekan Mulai sesi.", "INFO"]];
+      : [["–", "Kejadian dicatat begitu alat memulai sesi.", "INFO"]];
     const before = cache[".events-box"];
     setHTML(".events-box", FB.events(evs, before !== undefined));
 
@@ -336,21 +338,6 @@ FB.onReady(() => {
   }
 
   // ---------------------------------------------------------------- Aksi
-  $("#pause").addEventListener("click", () => {
-    const btn = $("#pause");
-    const action = act.status === "paused" ? "resume" : "pause";
-    btn.disabled = true;
-    FB.api.post(`/sessions/${act.id}/${action}`)
-      .then((res) => {
-        Object.assign(act, res);
-        syncClock(res.elapsedS);
-        FB.toast(action === "resume" ? "Sesi dilanjutkan." : "Sesi dijeda. Waktunya berhenti dihitung sampai kamu lanjutkan.");
-        render();
-      })
-      .catch((err) => FB.toast(err.message))
-      .finally(() => { btn.disabled = false; });
-  });
-
   $("#recheck").addEventListener("click", () => {
     FB.api.get("/live")
       .then((live) => {
@@ -359,15 +346,6 @@ FB.onReady(() => {
         FB.toast("Kondisi ruang sudah dicek ulang.");
       })
       .catch((err) => FB.toast(err.message));
-  });
-
-  $("#end").addEventListener("click", () => {
-    if (!act) { location.href = "mulai-sesi.html"; return; }
-    if (!confirm("Akhiri sesi sekarang? Ringkasannya akan disimpan di Riwayat.")) return;
-    $("#end").disabled = true;
-    FB.api.post(`/sessions/${act.id}/end`)
-      .then((s) => { location.href = `riwayat-detail.html?id=${encodeURIComponent(s.id)}`; })
-      .catch((err) => { $("#end").disabled = false; FB.toast(err.message); });
   });
 
   // ---------------------------------------------------------------- Mulai

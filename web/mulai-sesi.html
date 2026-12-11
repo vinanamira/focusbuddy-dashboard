@@ -16,7 +16,7 @@
       <header class="page-head">
         <div>
           <h1>Mulai sesi</h1>
-          <p>Pilih cara belajar, lalu mulai</p>
+          <p>Sesi mulai sendiri saat kamera melihatmu belajar</p>
         </div>
         <div class="head-actions"><span data-theme-slot></span></div>
       </header>
@@ -24,33 +24,13 @@
       <section class="hero row-sm" id="hero"></section>
 
       <section class="card mt-lg">
-        <h2 class="card-title">Metode belajar</h2>
-        <p class="card-sub">Pomodoro dengan jeda istirahat, atau Fokus Bebas tanpa batas waktu.</p>
-        <div class="grid g-2 method-grid mt">
-          <div class="method" id="m-pomodoro" role="radio" tabindex="0" aria-checked="false" data-method="pomodoro">
-            <div class="card-head" style="margin:0">
-              <div><div class="m-title">Pomodoro</div><div class="m-sub">Fokus dan istirahat bergantian</div></div>
-              <span class="pick">Pilih</span>
-            </div>
-            <div class="method-hint mobile-only">Durasi fokus / istirahat</div>
-            <div class="presets" id="presets">
-              <button type="button" class="preset" data-p="25/5"><b>25 / 5</b><small>Klasik</small></button>
-              <button type="button" class="preset" data-p="50/10"><b>50 / 10</b><small>Mendalam</small></button>
-              <button type="button" class="preset" data-p="15/3"><b>15 / 3</b><small>Singkat</small></button>
-            </div>
-            <div class="cycles-row">
-              <span>Jumlah putaran</span>
-              <div class="seg solid" id="cycles" aria-label="Jumlah putaran">
-                <button type="button" data-c="2">2×</button><button type="button" data-c="4">4×</button><button type="button" data-c="6">6×</button>
-              </div>
-            </div>
-          </div>
-          <div class="method" id="m-bebas" role="radio" tabindex="0" aria-checked="false" data-method="bebas">
-            <div class="card-head" style="margin:0">
-              <div><div class="m-title">Fokus Bebas</div><div class="m-sub">Belajar tanpa batas waktu, berhenti kapan saja</div></div>
-              <span class="pick">Pilih</span>
-            </div>
-          </div>
+        <h2 class="card-title">Cara sesi berjalan</h2>
+        <p class="card-sub">Sesi diatur alat. Kamu cukup duduk dan belajar, tanpa menekan tombol.</p>
+        <div class="rows">
+          <div class="how"><span class="n">1</span><div><b>Nyalakan alat</b><small>Arahkan kamera ke meja dan sambungkan alat ke Wi-Fi yang ada internetnya. Sesi dicatat ke akun yang terakhir masuk di web.</small></div></div>
+          <div class="how"><span class="n">2</span><div><b>Duduk dan mulai belajar</b><small>Kamera melihatmu, lalu sesi mulai sendiri.</small></div></div>
+          <div class="how"><span class="n">3</span><div><b>Tinggalkan meja sebentar</b><small>Sesi dijeda otomatis, lalu lanjut lagi saat kamu kembali.</small></div></div>
+          <div class="how"><span class="n">4</span><div><b>Sesi selesai</b><small>Alat menutup sesi, lalu ringkasannya tersimpan di Riwayat.</small></div></div>
         </div>
       </section>
 
@@ -65,8 +45,8 @@
         </div>
       </section>
 
-      <div class="mt-lg">
-        <button type="button" class="btn btn-primary btn-lg btn-block" id="start">Mulai sesi</button>
+      <div class="mt-lg" id="open-wrap" hidden>
+        <a class="btn btn-primary btn-lg btn-block" href="sesi.html" data-icon="video">Buka sesi berjalan</a>
       </div>
     </main>
   </div>

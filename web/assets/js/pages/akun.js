@@ -20,11 +20,6 @@ FB.onReady(() => {
     `<div class="row"><div><b>Privasi kamera</b><small>Gambar diproses di alat dan tidak disimpan</small></div>` +
     `<span style="color:var(--low-text)" title="Aman">${FB.icon("shield")}</span></div>`;
 
-  const methodText = prefs.method === "pomodoro"
-    ? `Pomodoro · ${prefs.preset} mnt · ${prefs.cycles}× putaran`
-    : "Fokus Bebas · tanpa batas waktu";
-  $("#method-text").textContent = methodText;
-
   [["#pref-daily", "daily", "Ringkasan harian"]].forEach(([sel, key, label]) => {
     const el = $(sel);
     el.checked = prefs[key];

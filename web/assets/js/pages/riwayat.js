@@ -1,4 +1,4 @@
-/* Riwayat: ringkasan total, saring per metode, daftar sesi dikelompokkan per hari (GET /api/sessions). */
+/* Riwayat: ringkasan total dan daftar sesi dikelompokkan per hari (GET /api/sessions). */
 FB.onReady(async () => {
   "use strict";
   const $ = (s) => document.querySelector(s);
@@ -36,11 +36,11 @@ FB.onReady(async () => {
     [best ? `~${Math.round(best.temp.avg)} °C` : "–", "Suhu saat skor tertinggi", "info"],
   ].map(([v, k, c], i) => `<div class="mini${i === 3 ? " desktop-only" : ""}"><div class="v ${c}">${v}</div><div class="k">${k}</div></div>`).join("");
 
-  function render(filter) {
-    const list = all.filter((s) => filter === "all" || s.method === filter);
+  function render() {
+    const list = all;
     if (!list.length) {
-      $("#list").innerHTML = `<div class="card empty mt">${FB.buddyHTML({ face: "idle", size: "sm" })}<b>Belum ada sesi ${FB.esc(FB.METHOD[filter] || "")}</b>` +
-        `<p>Ringkasan tiap sesi muncul di sini setelah sesinya kamu akhiri.</p><a class="btn btn-primary" href="mulai-sesi.html">Mulai sesi</a></div>`;
+      $("#list").innerHTML = `<div class="card empty">${FB.buddyHTML({ face: "idle", size: "sm" })}<b>Belum ada sesi</b>` +
+        `<p>Ringkasan tiap sesi muncul di sini setelah alat menutup sesinya.</p><a class="btn btn-primary" href="mulai-sesi.html">Lihat cara mulai</a></div>`;
       return;
     }
     const groups = new Map();
@@ -64,11 +64,5 @@ FB.onReady(async () => {
     $("#list").innerHTML = html;
   }
 
-  $("#filter").addEventListener("click", (ev) => {
-    const b = ev.target.closest("[data-f]");
-    if (!b) return;
-    document.querySelectorAll("#filter button").forEach((x) => x.classList.toggle("on", x === b));
-    render(b.dataset.f);
-  });
-  render("all");
+  render();
 });
