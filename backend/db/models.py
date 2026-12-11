@@ -53,6 +53,16 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
+class DeviceLink(Base):
+    """Akun pemilik alat: akun terakhir yang masuk di web. Sesi yang dimulai alat dicatat ke akun ini."""
+
+    __tablename__ = "device_links"
+
+    device: Mapped[str] = mapped_column(String(32), primary_key=True)  # baru satu alat: "desk"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    linked_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class Preference(Base):
     """Pilihan bawaan di halaman Mulai Sesi dan Akun."""
 
@@ -82,7 +92,7 @@ class StudySession(Base):
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    method: Mapped[str] = mapped_column(String(10))  # pomodoro | bebas
+    method: Mapped[str] = mapped_column(String(10))  # pomodoro | bebas | alat (dimulai alat)
     preset: Mapped[str | None] = mapped_column(String(5))  # 25/5 | 50/10 | 15/3 (hanya Pomodoro)
     cycles_target: Mapped[int | None]
     buzzer: Mapped[bool] = mapped_column(default=True)

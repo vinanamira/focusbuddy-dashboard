@@ -103,7 +103,7 @@ class TestWebSocket:
     def test_stream_ping_and_unknown(self, client: TestClient, auth: dict[str, str]) -> None:
         ws, conn = self._connect(client, auth)
         try:
-            client.post("/api/iot/sensor", json=sensor(light=1000), headers=DEVICE)
+            client.post("/api/iot/sensor", json=sensor(light=1000, timer_state="idle"), headers=DEVICE)
             msg = conn.receive_json()
             assert msg["type"] == "sensor" and msg["data"]["sensor"]["light"] == 1000.0
             assert msg["at"].endswith("Z")

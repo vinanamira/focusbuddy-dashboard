@@ -93,7 +93,7 @@ def range_summary(sessions: Sequence[DoneSession], key: str, today: date) -> dic
     scores = [s.score for s in cur if s.score is not None]
     if n == 0:
         title = _EMPTY_TITLE[key]
-        text = "Mulai satu sesi singkat, misalnya Pomodoro 15/3, nanti ringkasannya muncul di sini."
+        text = "Duduk di depan alat dan mulai belajar. Ringkasan sesinya muncul di sini."
     else:
         # Judul netral: jumlah sesi saja tidak cukup untuk menilai fokus membaik.
         title = {"today": "Belajarmu hari ini", "week": "Belajarmu 7 hari terakhir", "all": "Belajarmu sejak awal"}[key]

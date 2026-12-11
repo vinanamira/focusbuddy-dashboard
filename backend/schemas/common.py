@@ -17,11 +17,13 @@ from focusbuddy.config import CLASSES
 
 Level = Literal[tuple(CLASSES)]  # type: ignore[valid-type]  # "LOW" | "MODERATE" | "HIGH"
 EventLevel = Literal[(*CLASSES, "INFO")]  # type: ignore[valid-type]
-Method = Literal["pomodoro", "bebas"]
+# alat: sesi dimulai otomatis oleh alat (kamera melihat pengguna belajar); metode dan durasinya tidak dikirim alat.
+Method = Literal["pomodoro", "bebas", "alat"]
+StartMethod = Literal["pomodoro", "bebas"]  # yang bisa dipilih pengguna lewat API
 Preset = Literal["25/5", "50/10", "15/3"]
 
 PRESETS: dict[str, tuple[int, int]] = {"25/5": (25, 5), "50/10": (50, 10), "15/3": (15, 3)}  # menit fokus/istirahat
-METHOD_NAME = {"pomodoro": "Pomodoro", "bebas": "Fokus Bebas"}
+METHOD_NAME = {"pomodoro": "Pomodoro", "bebas": "Fokus Bebas", "alat": "dari alat"}
 MAX_CYCLES = 12
 
 

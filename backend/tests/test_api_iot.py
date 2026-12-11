@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from backend.main import create_app
 
-from .helpers import DEVICE, FakeClock, assert_error, make_settings, prediction, sensor, start_session, vision
+from .helpers import DEVICE, PASSWORD, FakeClock, assert_error, make_settings, prediction, sensor, start_session, vision
 
 
 def _post(client: TestClient, kind: str, body: Any, headers: dict[str, str] | None = DEVICE) -> Any:
@@ -38,7 +38,7 @@ class TestDeviceKey:
 
 class TestIngestHttp:
     def test_accepted_without_session(self, client: TestClient, auth: dict[str, str]) -> None:
-        r = _post(client, "sensor", sensor())
+        r = _post(client, "sensor", sensor(timer_state="idle"))  # alat belum melihat orang duduk belajar
         assert r.status_code == 202 and r.json() == {"accepted": True, "stored": False, "sessionId": None}
         live = client.get("/api/live", headers=auth).json()
         assert live["sensor"] == {"light": 2310.0, "temperature": 28.4, "humidity": 71.0, "motion": 0}
@@ -319,3 +319,54 @@ class TestSensorOnlyFirmware:
         assert _post(client, "sensor", self._only_sensor(timer_state="idle")).json()["stored"] is False
         start_session(client, auth)
         assert _post(client, "sensor", self._only_sensor(timer_state="idle")).json()["stored"] is True
+
+
+class TestDeviceSessions:
+    """Sesi mengikuti alat: kamera memulai dan menjeda sesi, alat mengakhirinya (keputusan tim hardware)."""
+
+    def test_camera_starts_pauses_and_ends(self, client: TestClient, auth: dict[str, str], clock: FakeClock) -> None:
+        assert _post(client, "sensor", sensor(timer_state="idle")).json()["stored"] is False
+        clock.advance(1)
+        first = _post(client, "sensor", sensor(timer_state="running")).json()
+        act = client.get("/api/sessions/active", headers=auth).json()
+        assert first["stored"] is True and act["id"] == first["sessionId"]
+        assert act["method"] == "alat" and act["status"] == "running" and act["preset"] is None
+        clock.advance(60)
+        assert _post(client, "sensor", sensor(timer_state="paused")).json()["stored"] is False
+        assert client.get("/api/sessions/active", headers=auth).json()["status"] == "paused"
+        clock.advance(30)
+        _post(client, "sensor", sensor(timer_state="running"))
+        assert client.get("/api/sessions/active", headers=auth).json()["status"] == "running"
+        clock.advance(60)
+        _post(client, "sensor", sensor(timer_state="idle"))
+        assert_error(client.get("/api/sessions/active", headers=auth), 404, "no_active_session")
+        out = client.get(f"/api/sessions/{act['id']}", headers=auth).json()
+        assert out["method"] == "alat" and out["minutes"] == 2  # 120 dtk aktif, 30 dtk jeda tidak dihitung
+        texts = [e[1] for e in out["events"]]
+        assert texts[:3] == ["Sesi dari alat dimulai", "Sesi dijeda", "Sesi dilanjutkan"]
+
+    def test_latest_login_owns_device(self, client: TestClient, register: Any) -> None:
+        a = register("a@contoh.com")
+        b = register("b@contoh.com")
+        client.post("/api/auth/login", json={"email": "a@contoh.com", "password": PASSWORD})
+        _post(client, "sensor", sensor(timer_state="running"))
+        assert client.get("/api/sessions/active", headers=a).json()["method"] == "alat"
+        assert_error(client.get("/api/sessions/active", headers=b), 404, "no_active_session")
+
+    def test_no_account_no_session(self, client: TestClient) -> None:
+        assert _post(client, "sensor", sensor(timer_state="running")).json()["stored"] is False
+
+    def test_web_end_is_not_undone_while_device_runs(
+        self, client: TestClient, auth: dict[str, str], clock: FakeClock
+    ) -> None:
+        sid = _post(client, "sensor", sensor(timer_state="running")).json()["sessionId"]
+        clock.advance(60)
+        client.post(f"/api/sessions/{sid}/end", headers=auth)
+        assert _post(client, "sensor", sensor(timer_state="running")).json()["stored"] is False
+        _post(client, "sensor", sensor(timer_state="idle"))
+        new = _post(client, "sensor", sensor(timer_state="running")).json()
+        assert new["stored"] is True and new["sessionId"] != sid
+
+    def test_manual_session_is_kept_when_device_starts(self, client: TestClient, auth: dict[str, str]) -> None:
+        sid = start_session(client, auth)["id"]
+        assert _post(client, "sensor", sensor(timer_state="running")).json()["sessionId"] == sid

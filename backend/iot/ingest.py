@@ -17,8 +17,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ..core.clock import utcnow
+from ..core.errors import ApiError
+from ..core.settings import RoomTarget
 from ..db.models import Prediction, SensorReading, SessionEvent, StudySession
-from ..services import sessions
+from ..services import devices, sessions
 from .contract import ContractError, Message, PredictionMessage, SensorMessage, VisionMessage, parse_message
 from .hub import LiveHub
 from .live import LiveState
@@ -43,11 +45,13 @@ class Ingestor:
         hub: LiveHub,
         sessionmaker: async_sessionmaker[AsyncSession],
         clock: Callable[[], datetime] = utcnow,
+        target: RoomTarget | None = None,
     ) -> None:
         self.live = live
         self.hub = hub
         self.sessionmaker = sessionmaker
         self.clock = clock
+        self.target = target or RoomTarget()
 
     def reject(self, topic: str, reason: str, now: datetime | None = None) -> None:
         now = now or self.clock()
@@ -76,7 +80,10 @@ class Ingestor:
             return IngestResult(accepted=True)
 
         if isinstance(msg, SensorMessage):
+            prev_state = self.live.timer_state
             change = self.live.apply_sensor(msg, ts)
+            if msg.timer_state != prev_state:
+                await self._follow_device(msg.timer_state, now)  # sebelum disimpan: bacaan pertama ikut sesi baru
 
             async def add(db: AsyncSession, s: StudySession, at: datetime) -> list[SessionEvent]:
                 return self._add_sensor(db, s, at, msg, change)
@@ -115,6 +122,40 @@ class Ingestor:
             at=now,
         )
         return result
+
+    async def _follow_device(self, state: str, now: datetime) -> None:
+        """Sesi mengikuti alat: kamera memulai (running), menjeda (paused), dan alat mengakhiri (idle/completed) sesi.
+
+        Hanya dipanggil saat status alat berubah, jadi sesi yang diakhiri dari web tidak langsung dibuat lagi.
+        Sesi dicatat ke pemilik alat (akun terakhir yang masuk, lihat services/devices.py).
+        """
+        try:
+            async with self.sessionmaker() as db:
+                user_id = await devices.owner(db)
+                if user_id is None:
+                    return
+                s = await sessions.get_open(db, user_id)
+                if state == "running":
+                    if s is None:
+                        s = await sessions.start_from_device(db, user_id, now)
+                    elif s.status == "paused":
+                        s = await sessions.resume(db, s, now)
+                    else:
+                        return
+                    data: dict[str, object] = sessions.to_active_out(s, now).model_dump(mode="json")
+                elif state == "paused":
+                    if s is None or s.status != "running":
+                        return
+                    data = sessions.to_active_out(await sessions.pause(db, s, now), now).model_dump(mode="json")
+                else:
+                    if s is None:
+                        return
+                    await sessions.end(db, s, now, self.target)
+                    data = {"id": s.id, "status": "completed"}
+        except (SQLAlchemyError, ApiError):
+            log.exception("Gagal mengikuti status sesi dari alat (%s)", state)
+            return
+        self.hub.publish("session", data, at=now, user_id=user_id)
 
     async def _store(self, now: datetime, add: AddFn) -> IngestResult:
         try:

@@ -45,7 +45,9 @@ async def start_session(
 async def active_session(user: CurrentUser, db: DbSession, clock: Clock) -> ActiveSessionOut:
     s = await sessions.get_open(db, user.id)
     if s is None:
-        raise ApiError(404, "Belum ada sesi berjalan. Mulai sesi dari halaman Mulai Sesi.", "no_active_session")
+        raise ApiError(
+            404, "Belum ada sesi berjalan. Sesi mulai sendiri saat kamera melihatmu duduk belajar.", "no_active_session"
+        )
     return sessions.to_active_out(s, clock())
 
 

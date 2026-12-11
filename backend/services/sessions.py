@@ -184,6 +184,12 @@ async def start(db: AsyncSession, user_id: int, payload: SessionStart, now: date
     return s
 
 
+async def start_from_device(db: AsyncSession, user_id: int, now: datetime) -> StudySession:
+    """Kamera melihat pengguna duduk belajar. Alat tidak mengirim metode atau durasi, jadi dicatat sebagai sesi alat."""
+    payload = SessionStart.model_construct(method="alat", preset=None, cycles=None, buzzer=False, location="Kamar")
+    return await start(db, user_id, payload, now)
+
+
 async def pause(db: AsyncSession, s: StudySession, now: datetime) -> StudySession:
     _require_open(s)
     if s.status == "paused":

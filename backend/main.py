@@ -59,7 +59,7 @@ def create_app(
         sessionmaker = make_sessionmaker(engine)
         live_state = LiveState(mqtt_enabled=settings.mqtt_enabled, broker=f"{settings.mqtt_host}:{settings.mqtt_port}")
         hub = LiveHub()
-        ingestor = Ingestor(live=live_state, hub=hub, sessionmaker=sessionmaker, clock=clock)
+        ingestor = Ingestor(live=live_state, hub=hub, sessionmaker=sessionmaker, clock=clock, target=settings.target)
         app.state.engine = engine
         app.state.sessionmaker = sessionmaker
         app.state.live = live_state

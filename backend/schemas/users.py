@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic.alias_generators import to_camel
 
-from .common import MAX_CYCLES, AnyPassword, ApiInput, ApiModel, Email, Method, Name, NewPassword, Preset
+from .common import MAX_CYCLES, AnyPassword, ApiInput, ApiModel, Email, Name, NewPassword, Preset, StartMethod
 
 
 class RegisterIn(ApiInput):
@@ -56,7 +56,7 @@ class PasswordChange(ApiInput):
 class PreferencesOut(ApiModel):
     buzzer: bool
     daily: bool
-    method: Method
+    method: StartMethod
     preset: Preset
     cycles: int
 
@@ -66,7 +66,7 @@ class PreferencesUpdate(ApiInput):
 
     buzzer: bool | None = None
     daily: bool | None = None
-    method: Method | None = None
+    method: StartMethod | None = None
     preset: Preset | None = None
     cycles: int | None = Field(None, ge=1, le=MAX_CYCLES)
 

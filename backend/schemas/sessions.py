@@ -7,13 +7,13 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .common import MAX_CYCLES, ApiInput, ApiModel, EventLevel, Level, Method, Place, Preset
+from .common import MAX_CYCLES, ApiInput, ApiModel, EventLevel, Level, Method, Place, Preset, StartMethod
 
 
 class SessionStart(ApiInput):
     """Pomodoro wajib punya preset dan cycles. Untuk Fokus Bebas keduanya diabaikan (disimpan kosong)."""
 
-    method: Method
+    method: StartMethod
     preset: Preset | None = None
     cycles: int | None = Field(None, ge=1, le=MAX_CYCLES, description="Target putaran Pomodoro.")
     buzzer: bool = True
