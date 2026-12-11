@@ -27,6 +27,7 @@ from ..schemas.sessions import (
     SessionStart,
     TempStats,
 )
+from . import devices
 from .stats import DoneSession
 from .summary import PredictionPoint, ReadingPoint, summarize
 
@@ -68,16 +69,34 @@ def _require_open(s: StudySession) -> None:
 # ---------------------------------------------------------------------------
 # Ambil data
 # ---------------------------------------------------------------------------
+async def visible_owners(db: AsyncSession, user_id: int) -> list[int]:
+    """Akun yang sesinya terlihat oleh pengguna ini: dirinya dan akun alat (alatnya satu, dipakai bersama)."""
+    return [user_id, await devices.device_user_id(db)]
+
+
 async def get_open(db: AsyncSession, user_id: int) -> StudySession | None:
     return await db.scalar(
-        select(StudySession).where(StudySession.user_id == user_id, StudySession.status != "completed")
+        select(StudySession)
+        .where(StudySession.user_id.in_(await visible_owners(db, user_id)), StudySession.status != "completed")
+        .order_by(StudySession.started_at.desc())
+        .limit(1)
     )
 
 
-async def get_owned(db: AsyncSession, user_id: int, session_id: str) -> StudySession:
+async def any_open(db: AsyncSession) -> bool:
+    return await db.scalar(select(StudySession.id).where(StudySession.status != "completed").limit(1)) is not None
+
+
+async def get_owned(db: AsyncSession, user_id: int, session_id: str, *, write: bool = False) -> StudySession:
+    """Sesi milik pengguna atau sesi alat. write=True: sesi alat hanya boleh diubah oleh alat, bukan dari web."""
     s = await db.get(StudySession, session_id)
-    if s is None or s.user_id != user_id:  # milik orang lain juga 404, supaya ID orang lain tidak bisa ditebak
+    if s is None or s.user_id not in await visible_owners(db, user_id):
+        # milik orang lain juga 404, supaya ID orang lain tidak bisa ditebak
         raise ApiError(404, "Sesi tidak ditemukan. Mungkin sudah dihapus atau ID-nya salah.", "session_not_found")
+    if write and s.user_id != user_id:
+        raise ApiError(
+            409, "Sesi ini dimulai dan diatur alat, jadi tidak bisa diubah dari web.", "session_device_managed"
+        )
     return s
 
 
@@ -117,7 +136,7 @@ async def list_done(
     start_utc: datetime | None = None,
     end_utc: datetime | None = None,
 ) -> tuple[list[StudySession], int]:
-    conds = [StudySession.user_id == user_id, StudySession.status == "completed"]
+    conds = [StudySession.user_id.in_(await visible_owners(db, user_id)), StudySession.status == "completed"]
     if method != "all":
         conds.append(StudySession.method == method)
     if start_utc is not None:
@@ -140,7 +159,7 @@ async def load_done(db: AsyncSession, user_id: int, tz: tzinfo) -> list[DoneSess
             StudySession.score,
             StudySession.temp_avg,
             StudySession.light,
-        ).where(StudySession.user_id == user_id, StudySession.status == "completed")
+        ).where(StudySession.user_id.in_(await visible_owners(db, user_id)), StudySession.status == "completed")
     )
     return [
         DoneSession(

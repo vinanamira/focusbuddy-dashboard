@@ -61,7 +61,7 @@ async def pause_session(
     session_id: SessionId, request: Request, user: CurrentUser, db: DbSession, clock: Clock
 ) -> ActiveSessionOut:
     now = clock()
-    s = await sessions.pause(db, await sessions.get_owned(db, user.id, session_id), now)
+    s = await sessions.pause(db, await sessions.get_owned(db, user.id, session_id, write=True), now)
     out = sessions.to_active_out(s, now)
     _notify(request, user.id, out.model_dump(mode="json"), now)
     return out
@@ -77,7 +77,7 @@ async def resume_session(
     session_id: SessionId, request: Request, user: CurrentUser, db: DbSession, clock: Clock
 ) -> ActiveSessionOut:
     now = clock()
-    s = await sessions.resume(db, await sessions.get_owned(db, user.id, session_id), now)
+    s = await sessions.resume(db, await sessions.get_owned(db, user.id, session_id, write=True), now)
     out = sessions.to_active_out(s, now)
     _notify(request, user.id, out.model_dump(mode="json"), now)
     return out
@@ -94,7 +94,7 @@ async def end_session(
     session_id: SessionId, request: Request, user: CurrentUser, db: DbSession, settings: SettingsDep, clock: Clock
 ) -> SessionOut:
     now = clock()
-    s = await sessions.end(db, await sessions.get_owned(db, user.id, session_id), now, settings.target)
+    s = await sessions.end(db, await sessions.get_owned(db, user.id, session_id, write=True), now, settings.target)
     events = await sessions.events_for(db, [s.id])
     _notify(request, user.id, {"id": s.id, "status": "completed"}, now)
     return sessions.to_session_out(s, events[s.id], settings.tz)
@@ -161,7 +161,7 @@ async def get_session(session_id: SessionId, user: CurrentUser, db: DbSession, s
 async def delete_session(
     session_id: SessionId, request: Request, user: CurrentUser, db: DbSession, clock: Clock
 ) -> Response:
-    s = await sessions.get_owned(db, user.id, session_id)
+    s = await sessions.get_owned(db, user.id, session_id, write=True)
     await sessions.delete(db, s)
     _notify(request, user.id, {"id": session_id, "status": "deleted"}, clock())
     return Response(status_code=status.HTTP_204_NO_CONTENT)

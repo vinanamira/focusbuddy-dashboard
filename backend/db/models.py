@@ -53,16 +53,6 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
-class DeviceLink(Base):
-    """Akun pemilik alat: akun terakhir yang masuk di web. Sesi yang dimulai alat dicatat ke akun ini."""
-
-    __tablename__ = "device_links"
-
-    device: Mapped[str] = mapped_column(String(32), primary_key=True)  # baru satu alat: "desk"
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    linked_at: Mapped[datetime] = mapped_column(UTCDateTime)
-
-
 class Preference(Base):
     """Pilihan bawaan di halaman Mulai Sesi dan Akun."""
 

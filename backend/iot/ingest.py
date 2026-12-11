@@ -126,17 +126,17 @@ class Ingestor:
     async def _follow_device(self, state: str, now: datetime) -> None:
         """Sesi mengikuti alat: kamera memulai (running), menjeda (paused), dan alat mengakhiri (idle/completed) sesi.
 
-        Hanya dipanggil saat status alat berubah, jadi sesi yang diakhiri dari web tidak langsung dibuat lagi.
-        Sesi dicatat ke pemilik alat (akun terakhir yang masuk, lihat services/devices.py).
+        Hanya dipanggil saat status alat berubah. Sesi disimpan atas nama akun alat dan terlihat di semua akun,
+        karena alatnya hanya satu (lihat services/devices.py). Kabarnya dikirim ke semua akun yang membuka web.
         """
         try:
             async with self.sessionmaker() as db:
-                user_id = await devices.owner(db)
-                if user_id is None:
-                    return
+                user_id = await devices.device_user_id(db)
                 s = await sessions.get_open(db, user_id)
                 if state == "running":
                     if s is None:
+                        if await sessions.any_open(db):  # satu meja, satu sesi: data ikut sesi yang sudah berjalan
+                            return
                         s = await sessions.start_from_device(db, user_id, now)
                     elif s.status == "paused":
                         s = await sessions.resume(db, s, now)
@@ -155,7 +155,7 @@ class Ingestor:
         except (SQLAlchemyError, ApiError):
             log.exception("Gagal mengikuti status sesi dari alat (%s)", state)
             return
-        self.hub.publish("session", data, at=now, user_id=user_id)
+        self.hub.publish("session", data, at=now)
 
     async def _store(self, now: datetime, add: AddFn) -> IngestResult:
         try:
@@ -165,7 +165,8 @@ class Ingestor:
                     return IngestResult(accepted=True)
                 events = await add(db, s, now)
                 await db.commit()
-                session_id, user_id = s.id, s.user_id
+                # Sesi alat terlihat di semua akun, jadi kejadiannya dikirim ke semua yang membuka web.
+                session_id, user_id = s.id, (None if s.method == "alat" else s.user_id)
         except SQLAlchemyError:
             log.exception("Gagal menyimpan data alat ke database")
             return IngestResult(accepted=True)

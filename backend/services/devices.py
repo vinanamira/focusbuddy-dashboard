@@ -1,26 +1,27 @@
-"""Akun pemilik alat. Satu alat dipakai satu meja: sesi yang dimulai alat dicatat ke akun terakhir yang masuk di web."""
+"""Alat FocusBuddy dipakai bersama. Alatnya hanya satu, jadi sesi yang dimulai alat terlihat di semua akun.
+
+Sesi dari alat disimpan atas nama satu akun khusus milik alat. Akun ini tidak bisa dipakai masuk: emailnya bukan
+alamat email yang sah dan kata sandinya kosong. Halaman setiap akun menampilkan sesinya sendiri ditambah sesi alat,
+jadi akun baru (mis. milik tim penilai) langsung melihat data alat tanpa pengaturan apa pun.
+"""
 
 from __future__ import annotations
-
-from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..db.models import DeviceLink
+from ..db.models import User
 
-DEVICE = "desk"  # baru ada satu alat (FocusBuddy Desk)
-
-
-async def link(db: AsyncSession, user_id: int, now: datetime) -> None:
-    """Jadikan akun ini pemilik alat. Dipanggil setiap kali berhasil daftar atau masuk."""
-    row = await db.get(DeviceLink, DEVICE)
-    if row is None:
-        db.add(DeviceLink(device=DEVICE, user_id=user_id, linked_at=now))
-    else:
-        row.user_id, row.linked_at = user_id, now
-    await db.commit()
+DEVICE_EMAIL = "alat-focusbuddy"  # tanpa @: tidak lolos validasi email, jadi tidak bisa didaftarkan atau dipakai masuk
+DEVICE_NAME = "FocusBuddy Desk"
 
 
-async def owner(db: AsyncSession) -> int | None:
-    return await db.scalar(select(DeviceLink.user_id).where(DeviceLink.device == DEVICE))
+async def device_user_id(db: AsyncSession) -> int:
+    """ID akun alat. Dibuat sekali saat pertama dibutuhkan."""
+    uid = await db.scalar(select(User.id).where(User.email == DEVICE_EMAIL))
+    if uid is None:
+        user = User(name=DEVICE_NAME, email=DEVICE_EMAIL, password_hash="", role="Alat")
+        db.add(user)
+        await db.commit()
+        uid = user.id
+    return uid

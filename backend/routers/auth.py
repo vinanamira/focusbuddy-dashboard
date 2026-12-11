@@ -11,7 +11,7 @@ from ..db.models import User
 from ..deps import Clock, DbSession, SettingsDep
 from ..schemas.common import error_responses
 from ..schemas.users import LoginIn, RegisterIn, TokenOut, UserOut
-from ..services import devices, users
+from ..services import users
 
 router = APIRouter(prefix="/auth", tags=["Akun"])
 
@@ -41,14 +41,12 @@ def token_out(request: Request, user: User) -> TokenOut:
 async def register(
     payload: RegisterIn, request: Request, db: DbSession, settings: SettingsDep, clock: Clock
 ) -> TokenOut:
-    now = clock()
-    user = await users.create_user(db, payload, iterations=settings.password_iterations, now=now)
-    await devices.link(db, user.id, now)  # akun terakhir yang masuk jadi pemilik alat
+    user = await users.create_user(db, payload, iterations=settings.password_iterations, now=clock())
     return token_out(request, user)
 
 
 @router.post("/login", response_model=TokenOut, responses=error_responses(401, 422, 429), summary="Masuk")
-async def login(payload: LoginIn, request: Request, db: DbSession, settings: SettingsDep, clock: Clock) -> TokenOut:
+async def login(payload: LoginIn, request: Request, db: DbSession, settings: SettingsDep) -> TokenOut:
     limiter = request.app.state.login_limiter
     key = f"{request.client.host if request.client else '-'}|{payload.email}"
     wait = limiter.retry_after(key)
@@ -68,5 +66,4 @@ async def login(payload: LoginIn, request: Request, db: DbSession, settings: Set
             "invalid_credentials",
         )
     limiter.reset(key)
-    await devices.link(db, user.id, clock())
     return token_out(request, user)
