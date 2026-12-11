@@ -23,9 +23,13 @@ FB.onReady(() => {
 
   const e = FB.data.env;
   if (e) {
-    $("#env-text").textContent = `${FB.num(e.temp)} °C · Kelembapan ${FB.num(e.humidity, 0)}% · Cahaya ${(e.lightLabel || "–").toLowerCase()}`;
+    $("#env-text").textContent = [
+      e.temp != null ? `${FB.num(e.temp)} °C` : "Suhu –",
+      `Kelembapan ${e.humidity != null ? `${FB.num(e.humidity, 0)}%` : "–"}`,
+      `Cahaya ${(e.lightLabel || "–").toLowerCase()}`,
+    ].join(" · ");
     $("#env-badge").textContent = e.status;
-    $("#env-badge").className = `badge-sm ${e.status === "Nyaman" ? "low" : "mod"}`;
+    $("#env-badge").className = `badge-sm ${{ Nyaman: "low", "Perlu diatur": "mod" }[e.status] || "gray"}`;
   } else {
     $("#env-text").textContent = "Sensor ruang belum mengirim data. Sesi tetap bisa dimulai.";
     $("#env-badge").textContent = "Belum ada data";

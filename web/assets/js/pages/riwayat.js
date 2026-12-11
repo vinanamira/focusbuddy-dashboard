@@ -25,12 +25,13 @@ FB.onReady(async () => {
   $("#count").innerHTML = `${all.length} sesi<span class="desktop-only"> tercatat</span>`;
 
   const totalMin = all.reduce((s, x) => s + x.minutes, 0);
-  const pickups = all.reduce((s, x) => s + x.pickups, 0);
+  const counted = all.filter((x) => x.pickups != null); // pickups null: alat tidak mengirim status dok
+  const pickups = counted.reduce((s, x) => s + x.pickups, 0);
   const longest = Math.max(0, ...all.map((x) => x.minutes));
   const best = all.filter((s) => s.score != null && s.temp.avg != null).sort((a, b) => b.score - a.score)[0];
   $("#totals").innerHTML = [
     [FB.dur(totalMin), "Total fokus", ""],
-    [`${pickups}×`, "HP diangkat", ""],
+    [counted.length ? `${pickups}×` : "–", "HP diangkat", ""],
     [`${longest} mnt`, '<span class="desktop-only">Sesi terlama</span><span class="mobile-only">Terlama</span>', "low"],
     [best ? `~${Math.round(best.temp.avg)} °C` : "–", "Suhu saat skor tertinggi", "info"],
   ].map(([v, k, c], i) => `<div class="mini${i === 3 ? " desktop-only" : ""}"><div class="v ${c}">${v}</div><div class="k">${k}</div></div>`).join("");
@@ -56,7 +57,7 @@ FB.onReady(async () => {
         return `<a class="hist" href="riwayat-detail.html?id=${encodeURIComponent(s.id)}">` +
           `<span class="ic-box round ${s.method === "pomodoro" ? (s.level === "HIGH" ? "high" : "") : "low"}">${FB.icon(s.method === "pomodoro" ? "timer" : "clock")}</span>` +
           `<span class="info"><span class="t">${s.start}<span class="badge-sm gray">${FB.METHOD[s.method]}</span></span>` +
-          `<small>${s.minutes} mnt · ${s.pickups}× HP diangkat</small></span>` +
+          `<small>${s.minutes} mnt${s.pickups != null ? ` · ${s.pickups}× HP diangkat` : ""}</small></span>` +
           `<span class="badge-sm ${lv.cls}">${lv.name}</span>${FB.icon("right", "chev")}</a>`;
       }).join("");
     });

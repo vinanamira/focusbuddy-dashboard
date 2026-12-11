@@ -29,6 +29,7 @@ FB.onReady(() => {
     level: null,     // prediksi model terakhir (null = belum ada)
     readings: [],    // {tS, light, temperature, humidity, motion}
     sensor: null,
+    dock: null,      // status dok terakhir; null = alat tidak mengirim status dok (HP diangkat tidak terukur)
     vision: null,
     phoneVisible: null,
     online: data.device.online,
@@ -49,6 +50,7 @@ FB.onReady(() => {
 
   function applyLive(live) {
     st.sensor = live.sensor;
+    st.dock = live.dock;
     st.vision = live.vision;
     st.phoneVisible = live.phoneVisible;
     st.online = live.online;
@@ -70,6 +72,7 @@ FB.onReady(() => {
     if (type === "snapshot") applyLive(d);
     else if (type === "sensor") {
       st.sensor = d.sensor;
+      st.dock = d.dock;
       st.online = true;
       if (!act || act.status === "running") {
         st.readings.push(Object.assign({ tS: elapsed() }, d.sensor));
@@ -173,6 +176,9 @@ FB.onReady(() => {
     return out;
   }
 
+  const joinNames = (names) => (names.length <= 2 ? names.join(" dan ") : `${names.slice(0, -1).join(", ")}, dan ${names[names.length - 1]}`);
+  const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
   function renderRecs() {
     if (!st.sensor) {
       $("#rec-badge").textContent = "Belum ada data";
@@ -182,11 +188,16 @@ FB.onReady(() => {
       return;
     }
     const recs = recommendations(st.sensor);
-    $("#rec-badge").textContent = recs.length ? `${recs.length} perlu diatur` : "Sudah sesuai";
-    $("#rec-badge").className = "badge-sm " + (recs.length ? "mod" : "low");
-    $("#rec-lead").textContent = recs.length ? "Kondisi saat ini belum sesuai:" : "Kondisi saat ini sudah sesuai.";
-    $("#recs").innerHTML = recs.length
-      ? recs.map(([ic, b, s]) => `<div class="rec">${FB.icon(ic)}<div><b>${FB.esc(b)}</b><span>${FB.esc(s)}</span></div></div>`).join("")
+    // Sensor yang kosong (mis. DHT11 gagal baca) disebut, bukan dianggap sudah sesuai. Sama dengan env_status di backend.
+    const missing = [["suhu", "temperature"], ["kelembapan", "humidity"], ["cahaya", "light"]]
+      .filter(([, key]) => st.sensor[key] == null).map(([name]) => name);
+    $("#rec-badge").textContent = recs.length ? `${recs.length} perlu diatur` : missing.length ? "Belum lengkap" : "Sudah sesuai";
+    $("#rec-badge").className = "badge-sm " + (recs.length ? "mod" : missing.length ? "gray" : "low");
+    $("#rec-lead").textContent = recs.length ? "Kondisi saat ini belum sesuai:" : missing.length ? "Sebagian sensor ruang belum terbaca." : "Kondisi saat ini sudah sesuai.";
+    const items = recs.map(([ic, b, s]) => `<div class="rec">${FB.icon(ic)}<div><b>${FB.esc(b)}</b><span>${FB.esc(s)}</span></div></div>`);
+    if (missing.length) items.push(`<div class="rec">${FB.icon("thermo")}<div><b>${cap(joinNames(missing))} belum terbaca</b><span>Cek sambungan sensornya di ESP32 DevKit.</span></div></div>`);
+    $("#recs").innerHTML = items.length
+      ? items.join("")
       : `<div class="rec ok">${FB.icon("check")}<div><b>Ruang belajar nyaman</b><span>Pertahankan suhu, cahaya, dan kelembapan seperti sekarang.</span></div></div>`;
   }
 
@@ -203,6 +214,7 @@ FB.onReady(() => {
     const lv = FB.lv(level);
     const paused = !!act && act.status === "paused";
     const lastLift = st.pickups.length ? st.pickups[st.pickups.length - 1] : 0;
+    const tracked = st.dock != null || st.pickups.length > 0; // tanpa sensor dok, 0 kali diangkat bukan berarti fokus
 
     // Hero
     let title = paused ? "Sesi sedang dijeda" : "Sesi sedang berjalan";
@@ -248,8 +260,8 @@ FB.onReady(() => {
     // Angka ringkas
     const minis = (cls) => [
       [act ? FB.clock(e) : "–", "Berjalan", "info"],
-      [act ? FB.clock(Math.max(0, e - lastLift)) : "–", "Fokus saat ini", "low"],
-      [act ? `${st.pickups.length}×` : "–", "HP diangkat", "mod"],
+      [act && tracked ? FB.clock(Math.max(0, e - lastLift)) : "–", "Fokus saat ini", "low"],
+      [act && tracked ? `${st.pickups.length}×` : "–", "HP diangkat", "mod"],
     ].map(([v, k, c]) => `<div class="mini"${cls === "m" ? ' style="background:var(--inner);min-width:0"' : ""}><div class="v ${c}">${v}</div><div class="k">${k}</div></div>`).join("");
     setHTML("#minis-d", minis("d"));
     setHTML("#minis-m", minis("m"));
@@ -294,13 +306,18 @@ FB.onReady(() => {
     }).join(""));
 
     // Gangguan per menit, 5 menit terakhir
-    const first = Math.max(0, m - 4);
-    const buckets = [];
-    for (let k = first; k <= m; k++) {
-      const n = st.pickups.filter((t) => t >= k * 60 && t < (k + 1) * 60).length;
-      buckets.push({ h: 18 + Math.min(n, 4) * 18, level: n === 0 ? "LOW" : n === 1 ? "MODERATE" : "HIGH", label: FB.clock(k * 60) });
+    $("#legend-d").hidden = $("#legend-m").hidden = !tracked;
+    if (tracked) {
+      const first = Math.max(0, m - 4);
+      const buckets = [];
+      for (let k = first; k <= m; k++) {
+        const n = st.pickups.filter((t) => t >= k * 60 && t < (k + 1) * 60).length;
+        buckets.push({ h: 18 + Math.min(n, 4) * 18, level: n === 0 ? "LOW" : n === 1 ? "MODERATE" : "HIGH", label: FB.clock(k * 60) });
+      }
+      setHTML("#gangguan", FB.barChart(buckets));
+    } else {
+      setHTML("#gangguan", `<p class="card-sub">${st.online ? "Alat belum mengirim status dok HP, jadi HP diangkat belum bisa dihitung." : "Muncul setelah alat mengirim data."}</p>`);
     }
-    setHTML("#gangguan", FB.barChart(buckets));
 
     // Kejadian
     const evs = act

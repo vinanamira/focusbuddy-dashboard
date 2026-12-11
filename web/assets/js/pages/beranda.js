@@ -4,6 +4,9 @@ FB.onReady(() => {
   const { data } = FB;
   const $ = (s) => document.querySelector(s);
 
+  // Status dari backend: Nyaman | Perlu diatur | Belum lengkap (ada sensor ruang yang tidak terbaca)
+  const envText = (e) => (e.status === "Belum lengkap" ? "Sebagian sensor ruang belum terbaca" : `Kondisi ruang ${e.status.toLowerCase()}`);
+
   function renderRange(key) {
     const s = data.summary[key];
     const e = data.env; // null kalau sensor belum mengirim data
@@ -15,8 +18,8 @@ FB.onReady(() => {
     $("#stats").innerHTML = [
       ["Total sesi", `${s.sessions} sesi`, s.delta, "low"],
       ["Total waktu fokus", FB.dur(s.focusMin), `Rata-rata ${s.avgMin} mnt per sesi`, ""],
-      ["Kelembapan saat ini", e ? `${FB.num(e.humidity, 0)}%` : "–", e ? `Kondisi ruang ${e.status.toLowerCase()}` : "Sensor belum mengirim data", ""],
-      ["Suhu & cahaya", e ? `${FB.num(e.temp)} °C` : "–", e ? `Cahaya ${FB.num(e.light, 0)} · ${e.lightLabel || "–"}` : "Nyalakan alat untuk melihat kondisi ruang", ""],
+      ["Kelembapan saat ini", e && e.humidity != null ? `${FB.num(e.humidity, 0)}%` : "–", e ? envText(e) : "Sensor belum mengirim data", ""],
+      ["Suhu & cahaya", e && e.temp != null ? `${FB.num(e.temp)} °C` : "–", e ? `Cahaya ${FB.num(e.light, 0)} · ${e.lightLabel || "–"}` : "Nyalakan alat untuk melihat kondisi ruang", ""],
     ].map(([k, v, sub, cls]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s ${cls}">${FB.esc(sub)}</div></div>`).join("");
   }
 
