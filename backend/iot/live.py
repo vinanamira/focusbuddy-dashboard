@@ -207,7 +207,8 @@ class LiveState:
     def snapshot(self, now: float, target: RoomTarget) -> dict[str, Any]:
         env, recs = self.env(target, now)
         prediction = None
-        if self.prediction is not None:
+        # Tebakan lama (model sudah dianggap terputus) bukan lagi "sekarang", sama seperti sensor_now.
+        if self.prediction is not None and self._device(TOPIC_PREDICTION, now)["state"] != "down":
             prediction = {**self.prediction, "received_at": from_timestamp(self.prediction["received_at"])}
         return {
             "mqtt_enabled": self.mqtt_enabled,

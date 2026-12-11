@@ -64,6 +64,8 @@ class TestDevices:
         live = LiveState()
         live.apply_prediction(PredictionMessage.model_validate(prediction()), T0)
         assert live._device("focusbuddy/prediction", T0 + 12)["state"] == "ok"
+        assert live.snapshot(T0 + 12, RoomTarget())["prediction"]["label"] == "LOW"
+        assert live.snapshot(T0 + 53, RoomTarget())["prediction"] is None  # 4 x 13 dtk: tebakan lama tidak ditampilkan
 
     def test_broker_row_only_when_mqtt_enabled(self) -> None:
         assert "broker" not in [d["key"] for d in LiveState().devices(T0)]
