@@ -24,19 +24,19 @@
         </div>
       </header>
 
-      <section class="hero row-sm wrap-sm" style="padding:16px 20px">
+      <section class="hero row-sm wrap-sm">
         <div id="hero-buddy"></div>
         <div class="hero-body">
           <h2 id="hero-title">Sesi sedang berjalan</h2>
           <p id="hero-sub"></p>
-          <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap">
+          <div class="hero-actions">
             <button type="button" class="btn btn-outline btn-sm" id="pause">Jeda</button>
             <button type="button" class="btn btn-danger btn-sm" id="end">Akhiri sesi</button>
           </div>
         </div>
         <div class="hero-side">
           <div class="cycle desktop-only" id="cycle-d" hidden></div>
-          <div class="desktop-only" style="display:flex;gap:10px" id="minis-d"></div>
+          <div class="desktop-only" style="display:flex;gap:12px" id="minis-d"></div>
         </div>
         <div class="cycle mobile-only full" id="cycle-m" hidden></div>
       </section>
@@ -44,21 +44,21 @@
       <div class="live-grid mt-lg">
         <div class="col stack">
           <section class="card" style="order:1">
-            <h3 class="card-title lg" style="font-size:1.3rem">Kamera melihat apa?</h3>
+            <h3 class="card-title">Kamera melihat apa?</h3>
             <p class="card-sub mobile-only" id="cam-text-m" style="margin-top:4px"></p>
             <div class="cam mt" id="cam">
               <div class="box book"><span id="cam-book"></span><i></i></div>
               <div class="box phone" id="cam-phone-box"><span id="cam-phone"></span><i></i></div>
             </div>
-            <p class="card-sub desktop-only mt" style="font-size:.8rem">Kotak menyala saat benda terlihat kamera.<br>Gambar diproses di alat dan tidak disimpan.</p>
+            <p class="card-sub desktop-only mt">Kotak menyala saat benda terlihat kamera.<br>Gambar diproses di alat dan tidak disimpan.</p>
           </section>
 
           <section class="card" style="order:3" id="rec-card" hidden>
             <div class="card-head" style="margin-bottom:8px;align-items:center">
-              <div class="title-ic"><span class="ic-box" data-icon="sparkles"></span><h3 class="card-title lg" style="font-size:1.3rem">Rekomendasi ruang</h3></div>
+              <div class="title-ic"><span class="ic-box" data-icon="sparkles"></span><h3 class="card-title">Rekomendasi ruang</h3></div>
               <span class="badge-sm mod" id="rec-badge"></span>
             </div>
-            <p class="card-sub" style="font-size:.84rem"><span id="rec-target"></span> <span id="rec-lead"></span></p>
+            <p class="card-sub"><span id="rec-target"></span> <span id="rec-lead"></span></p>
             <div class="recs" id="recs"></div>
             <button type="button" class="btn btn-soft btn-block" id="recheck">Cek ulang kondisi ruang</button>
           </section>
@@ -72,9 +72,9 @@
 
         <div class="col stack">
           <section class="card" style="order:2">
-            <h3 class="card-title lg" style="font-size:1.3rem">Tingkat distraksi sekarang</h3>
+            <h3 class="card-title">Tingkat distraksi sekarang</h3>
             <div class="level-bar" id="level-bar"></div>
-            <p class="card-sub" style="font-size:.84rem" id="level-text"></p>
+            <p class="card-sub" id="level-text"></p>
           </section>
 
           <div class="sensor-grid" style="order:4" id="sensors"></div>
@@ -87,8 +87,8 @@
               </div>
               <div class="desktop-only" id="legend-d"></div>
             </div>
-            <div class="mobile-only"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px" id="minis-m"></div></div>
-            <div class="mobile-only" style="font-weight:600;font-size:.85rem;margin-bottom:6px">Per menit, 5 menit terakhir</div>
+            <div class="mobile-only"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px" id="minis-m"></div></div>
+            <div class="mobile-only" style="font-weight:600;font-size:.875rem;margin-bottom:8px">Per menit, 5 menit terakhir</div>
             <div class="mobile-only" id="legend-m"></div>
             <div id="gangguan"></div>
           </section>

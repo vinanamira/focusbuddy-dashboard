@@ -16,7 +16,7 @@ FB.onReady(() => {
 
   $("#device").innerHTML =
     `<div class="row"><div><b>${FB.esc(dev.name)}</b><small>Firmware ${FB.esc(dev.firmware || "–")}</small></div>` +
-    `<span class="badge-sm ${dev.online ? "low" : "high"}" style="font-size:.8rem;padding:4px 12px">${dev.online ? "Terhubung" : "Terputus"}</span></div>` +
+    `<span class="badge-sm ${dev.online ? "low" : "high"}">${dev.online ? "Terhubung" : "Terputus"}</span></div>` +
     `<div class="row"><div><b>Privasi kamera</b><small>Gambar diproses di alat dan tidak disimpan</small></div>` +
     `<span style="color:var(--low-text)" title="Aman">${FB.icon("shield")}</span></div>`;
 

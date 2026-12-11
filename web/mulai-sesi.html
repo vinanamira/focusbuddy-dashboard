@@ -23,10 +23,10 @@
 
       <section class="hero row-sm" id="hero"></section>
 
-      <section class="card mt-lg" style="padding:24px">
-        <h2 class="card-title lg" style="font-size:1.6rem">Metode belajar</h2>
-        <p class="card-sub" style="font-size:1rem">Pomodoro dengan jeda istirahat, atau Fokus Bebas tanpa batas waktu.</p>
-        <div class="grid g-2 mt-lg" style="gap:32px;padding:0 clamp(0px, 2vw, 32px)">
+      <section class="card mt-lg">
+        <h2 class="card-title">Metode belajar</h2>
+        <p class="card-sub">Pomodoro dengan jeda istirahat, atau Fokus Bebas tanpa batas waktu.</p>
+        <div class="grid g-2 method-grid mt">
           <div class="method" id="m-pomodoro" role="radio" tabindex="0" aria-checked="false" data-method="pomodoro">
             <div class="card-head" style="margin:0">
               <div><div class="m-title">Pomodoro</div><div class="m-sub">Fokus dan istirahat bergantian</div></div>
@@ -55,22 +55,22 @@
       </section>
 
       <section class="card mt">
-        <h2 class="card-title lg">Pengaturan &amp; kondisi meja</h2>
-        <p class="card-sub" style="margin-bottom:10px">Cek dulu sebelum mulai.</p>
+        <h2 class="card-title">Pengaturan &amp; kondisi meja</h2>
+        <p class="card-sub">Cek dulu sebelum mulai.</p>
         <div class="rows">
-          <label class="row" style="cursor:pointer">
+          <label class="row">
             <div><b>Peringatan buzzer</b><small>Bunyi singkat saat distraksi tinggi, paling sering sekali per menit</small></div>
             <input type="checkbox" class="check" id="buzzer">
           </label>
-          <div class="row" style="padding:16px 14px">
+          <div class="row">
             <div><b>Kondisi ruang</b><small id="env-text"></small></div>
             <span class="badge-sm low" id="env-badge"></span>
           </div>
         </div>
       </section>
 
-      <div style="padding:0 clamp(0px, 3vw, 48px)" class="mt-lg">
-        <button type="button" class="btn btn-primary btn-block" id="start">Mulai sesi</button>
+      <div class="mt-lg">
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="start">Mulai sesi</button>
       </div>
     </main>
   </div>

@@ -68,18 +68,18 @@ FB.onReady(async () => {
     `</div>` +
 
     `<div class="detail-grid mt-lg"><div class="col stack">` +
-    `<section class="card o-lap"><div class="title-ic" style="margin-bottom:10px"><span class="ic-box">${FB.icon("sparkles")}</span><h3 class="card-title lg">Kondisi ruang</h3></div>` +
-    `<p class="card-sub" style="font-size:.9rem">${FB.esc(s.report)}</p>` +
+    `<section class="card o-lap"><div class="title-ic" style="margin-bottom:12px"><span class="ic-box">${FB.icon("sparkles")}</span><h3 class="card-title lg">Kondisi ruang</h3></div>` +
+    `<p class="card-sub">${FB.esc(s.report)}</p>` +
     `<div class="env-grid">` +
     [["Lokasi", s.location, ""], ["Cahaya", `${s.light ?? "–"}`, lightLabel], ["Suhu", `${FB.num(s.temp.avg)} °C`, tempLabel], ["Gerakan", `${s.motion ?? "–"}×`, ""]]
       .map(([k, v, e]) => `<div class="env"><small>${k}</small><b>${FB.esc(v)}</b>${e ? `<em>${e}</em>` : ""}</div>`).join("") +
     `</div></section>` +
     `<section class="card o-pola"><div class="card-head" style="flex-wrap:wrap"><div><h3 class="card-title">Pola distraksi</h3>` +
-    `<p class="card-sub" style="font-size:.8rem">Dari awal sampai akhir sesi (${s.start}–${s.end}).</p></div>${FB.legend("sm")}</div>` +
+    `<p class="card-sub">Dari awal sampai akhir sesi (${s.start}–${s.end}).</p></div>${FB.legend("sm")}</div>` +
     (s.pattern.length
       ? FB.barChart(s.pattern.map((l, i) => ({ h: s.patternHeights[i], level: l })), { spreadLabels: ticks })
       : `<p class="card-sub">Belum ada pola karena alat tidak mengirim data selama sesi ini.</p>`) +
     `</section></div>` +
     `<div class="col"><section class="card o-kej"><h3 class="card-title">Kejadian sesi</h3>` +
-    `<p class="card-sub" style="font-size:.8rem">Urut dari awal sesi.</p>${FB.events(s.events)}</section></div></div>`;
+    `<p class="card-sub">Urut dari awal sesi.</p>${FB.events(s.events)}</section></div></div>`;
 });

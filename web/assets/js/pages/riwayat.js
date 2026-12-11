@@ -33,7 +33,7 @@ FB.onReady(async () => {
     [`${pickups}×`, "HP diangkat", ""],
     [`${longest} mnt`, '<span class="desktop-only">Sesi terlama</span><span class="mobile-only">Terlama</span>', "low"],
     [best ? `~${Math.round(best.temp.avg)} °C` : "–", "Suhu saat skor tertinggi", "info"],
-  ].map(([v, k, c], i) => `<div class="mini${i === 3 ? " desktop-only" : ""}" style="padding:14px"><div class="v ${c}" style="font-size:1.45rem">${v}</div><div class="k" style="font-size:.95rem">${k}</div></div>`).join("");
+  ].map(([v, k, c], i) => `<div class="mini${i === 3 ? " desktop-only" : ""}"><div class="v ${c}">${v}</div><div class="k">${k}</div></div>`).join("");
 
   function render(filter) {
     const list = all.filter((s) => filter === "all" || s.method === filter);

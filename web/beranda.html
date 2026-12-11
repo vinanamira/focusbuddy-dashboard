@@ -24,7 +24,7 @@
         </div>
       </header>
 
-      <div class="chips" style="margin-bottom:16px;gap:12px;align-items:center">
+      <div class="chips" style="margin-bottom:var(--gap);gap:12px;align-items:center">
         <span class="pill mobile-only" id="device-pill-m"><i></i>Alat terhubung</span>
         <div class="seg" id="range" role="tablist" aria-label="Rentang waktu">
           <button type="button" data-r="today">Hari ini</button>
@@ -43,16 +43,16 @@
             <div class="title-ic"><span class="ic-box" data-icon="sparkles"></span><h3 class="card-title lg">Kondisi belajar terbaikmu</h3></div>
             <span class="badge-sm" id="insight-src"></span>
           </div>
-          <p class="card-sub" id="insight-text" style="font-size:.95rem"></p>
-          <div class="chips" id="insight-tags" style="margin-top:8px"></div>
-          <div class="row" style="margin-top:16px;padding:10px 14px">
+          <p class="card-sub" id="insight-text"></p>
+          <div class="chips" id="insight-tags"></div>
+          <div class="row">
             <small id="insight-acc"></small>
           </div>
         </section>
 
         <section class="card a-status">
           <h3 class="card-title lg">Status alat &amp; meja</h3>
-          <p class="card-sub" style="margin-bottom:10px">Kondisi alat dan sesimu sekarang.</p>
+          <p class="card-sub">Kondisi alat dan sesimu sekarang.</p>
           <div class="rows" id="status-rows"></div>
         </section>
 
@@ -69,7 +69,7 @@
 
         <section class="card a-flow">
           <h3 class="card-title lg">Alur data</h3>
-          <p class="card-sub" style="margin-bottom:10px">Dari alat di meja sampai ke layar ini.</p>
+          <p class="card-sub">Dari alat di meja sampai ke layar ini.</p>
           <div class="rows" id="flow"></div>
         </section>
       </div>
