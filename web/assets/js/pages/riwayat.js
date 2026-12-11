@@ -55,7 +55,7 @@ FB.onReady(async () => {
       html += items.map((s) => {
         const lv = FB.lv(s.level);
         return `<a class="hist" href="riwayat-detail.html?id=${encodeURIComponent(s.id)}">` +
-          `<span class="ic-box round ${s.method === "pomodoro" ? (s.level === "HIGH" ? "high" : "") : "low"}">${FB.icon(s.method === "pomodoro" ? "timer" : "clock")}</span>` +
+          `<span class="ic-box round ${s.method === "pomodoro" ? (s.level === "LOW" ? "high" : "") : "low"}">${FB.icon(s.method === "pomodoro" ? "timer" : "clock")}</span>` +
           `<span class="info"><span class="t">${s.start}<span class="badge-sm gray">${FB.METHOD[s.method]}</span></span>` +
           `<small>${s.minutes} mnt${s.pickups != null ? ` · ${s.pickups}× HP diangkat` : ""}</small></span>` +
           `<span class="badge-sm ${lv.cls}">${lv.name}</span>${FB.icon("right", "chev")}</a>`;

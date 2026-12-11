@@ -85,10 +85,12 @@
     if (min < 60) return `${min} mnt`;
     return `${Math.floor(min / 60)}j ${min % 60}m`;
   };
+  // Kelas = tingkat FOKUS dari model tim (HIGH = fokus tinggi = baik). Token warna CSS: --low hijau (baik),
+  // --mod kuning, --high merah (perlu perhatian), jadi fokus tinggi memakai kelas "low" dan fokus rendah "high".
   FB.LEVEL = {
-    LOW: { cls: "low", name: "Rendah", face: "happy" },
+    LOW: { cls: "high", name: "Rendah", face: "worried" },
     MODERATE: { cls: "mod", name: "Sedang", face: "glance" },
-    HIGH: { cls: "high", name: "Tinggi", face: "worried" },
+    HIGH: { cls: "low", name: "Tinggi", face: "happy" },
     INFO: { cls: "info", name: "Info", face: "happy" },
   };
   // Sesi atau hari tanpa data alat: backend sengaja tidak menebak tingkatnya.
@@ -131,11 +133,11 @@
     const labels = spreadLabels
       ? `<div class="chart-x spread">${spreadLabels.map((l) => `<span>${FB.esc(l)}</span>`).join("")}</div>`
       : `<div class="chart-x">${items.map((it) => `<span>${FB.esc(it.label || "")}</span>`).join("")}</div>`;
-    return `<div class="chart ${tall ? "tall" : ""}" role="img" aria-label="Grafik batang tingkat distraksi">${bars}</div>${labels}`;
+    return `<div class="chart ${tall ? "tall" : ""}" role="img" aria-label="Grafik batang tingkat fokus">${bars}</div>${labels}`;
   };
 
   FB.legend = (cls = "") =>
-    `<div class="legend ${cls}"><span><i class="dot low"></i>Rendah</span><span><i class="dot mod"></i>Sedang</span><span><i class="dot high"></i>Tinggi</span></div>`;
+    `<div class="legend ${cls}">${["LOW", "MODERATE", "HIGH"].map((l) => `<span><i class="dot ${FB.LEVEL[l].cls}"></i>${FB.LEVEL[l].name}</span>`).join("")}</div>`;
 
   /** Grafik kecil sensor. type: "line" (garis + area) atau "bar" (batang tipis). */
   FB.spark = (values, { type = "line", ticks = null, x = ["25 mnt", "29 mnt"], digits = 0 } = {}) => {

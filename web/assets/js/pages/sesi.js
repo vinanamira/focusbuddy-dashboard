@@ -34,6 +34,7 @@ FB.onReady(() => {
     dock: null,      // status dok terakhir; null = alat tidak mengirim status dok (HP diangkat tidak terukur)
     vision: null,
     phoneVisible: null,
+    modelReady: true, // model fokus terpasang di backend (dari /api/live)
     online: data.device.online,
   };
 
@@ -55,6 +56,7 @@ FB.onReady(() => {
     st.dock = live.dock;
     st.vision = live.vision;
     st.phoneVisible = live.phoneVisible;
+    st.modelReady = live.modelReady;
     st.online = live.online;
     // Tanpa sesi, tingkat = prediksi terbaru dari alat. Dengan sesi, hanya prediksi selama sesi (dari progress).
     if (!act && live.prediction) st.level = live.prediction.label;
@@ -201,10 +203,10 @@ FB.onReady(() => {
   }
 
   const LEVEL_TEXT = {
-    // Sama dengan CLASS_HINT di focusbuddy/config.py: kejadian yang tercatat, bukan penilaian orangnya.
-    LOW: "HP jarang muncul di meja. Tebakan model diperbarui tiap 10 detik.",
-    MODERATE: "HP sesekali diambil atau terlihat. Tebakan model diperbarui tiap 10 detik.",
-    HIGH: "HP sering dipegang atau dipakai. Coba taruh HP di luar jangkauan.",
+    // Tebakan model fokus dari data sensor ruang, bukan penilaian orangnya.
+    LOW: "Tebakan model: fokus rendah. Coba cek saran di Rekomendasi ruang.",
+    MODERATE: "Tebakan model: fokus sedang. Diperbarui tiap 10 detik.",
+    HIGH: "Tebakan model: fokus tinggi. Diperbarui tiap 10 detik.",
   };
 
   function render() {
@@ -257,7 +259,7 @@ FB.onReady(() => {
     if (paused) face = "idle";
     $("#hero-title").textContent = title;
     $("#hero-sub").textContent = sub;
-    const badge = paused || !level ? "" : level === "LOW" ? "ok" : "warn";
+    const badge = paused || !level ? "" : level === "HIGH" ? "ok" : "warn";
     setHTML("#hero-buddy", FB.buddyHTML({ face, text: screen, badge, size: "sm", float: !paused }));
 
     // Angka ringkas
@@ -269,16 +271,16 @@ FB.onReady(() => {
     setHTML("#minis-d", minis("d"));
     setHTML("#minis-m", minis("m"));
 
-    // Tingkat distraksi (dari prediksi model)
+    // Tingkat fokus (dari model fokus di backend)
     const pill = $("#level-pill");
     pill.className = `pill desktop-only ${lv.cls}`;
-    pill.innerHTML = `<i></i>${level ? `Distraksi ${lv.name.toLowerCase()}` : "Menunggu data"}`;
+    pill.innerHTML = `<i></i>${level ? `Fokus ${lv.name.toLowerCase()}` : "Menunggu data"}`;
     $("#level-bar").className = `level-bar ${lv.cls}`;
     $("#level-bar").textContent = lv.name;
     $("#level-text").textContent = level
       ? LEVEL_TEXT[level]
       : st.online
-        ? "Belum ada tebakan dari model. Jalankan services/inference_service.py di laptop."
+        ? (st.modelReady ? "Menunggu tebakan model fokus. Muncul tiap 10 detik setelah alat mengirim data." : "Model fokus belum dipasang di server, jadi tingkat fokus belum bisa ditebak.")
         : "Alat belum mengirim data. Pastikan ESP32 menyala dan tersambung ke Wi-Fi yang ada internetnya.";
 
     // Kamera
@@ -315,7 +317,7 @@ FB.onReady(() => {
       const buckets = [];
       for (let k = first; k <= m; k++) {
         const n = st.pickups.filter((t) => t >= k * 60 && t < (k + 1) * 60).length;
-        buckets.push({ h: 18 + Math.min(n, 4) * 18, level: n === 0 ? "LOW" : n === 1 ? "MODERATE" : "HIGH", label: FB.clock(k * 60) });
+        buckets.push({ h: 18 + Math.min(n, 4) * 18, level: n === 0 ? "HIGH" : n === 1 ? "MODERATE" : "LOW", label: FB.clock(k * 60) }); // jarang diangkat = fokus tinggi
       }
       setHTML("#gangguan", FB.barChart(buckets));
     } else {

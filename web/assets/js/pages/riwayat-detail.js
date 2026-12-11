@@ -28,9 +28,9 @@ FB.onReady(async () => {
   $("#title").textContent = `Ringkasan sesi · ${method}`;
   $("#when").textContent = `${FB.dayName(date)} · ${s.start}–${s.end}`;
 
-  // Judul menggambarkan kejadian yang tercatat (sama dengan CLASS_HINT di focusbuddy/config.py), bukan orangnya.
-  const title = { LOW: "HP jarang muncul di meja", MODERATE: "HP sesekali diambil atau terlihat", HIGH: "HP sering dipegang atau dipakai" }[s.level]
-    || (s.dataSource === "device" ? "Tingkat distraksi belum bisa dihitung" : "Data alat tidak masuk");
+  // Judul dari tebakan model fokus selama sesi, bukan penilaian orangnya.
+  const title = s.level ? `Fokus ${lv.name.toLowerCase()} selama sesi`
+    : s.dataSource === "device" ? "Tingkat fokus belum bisa dihitung" : "Data alat tidak masuk";
   const counted = s.pickups != null; // null: alat tidak mengirim status dok, jadi HP diangkat tidak terukur
   const pomo = s.method === "pomodoro";
   const kind = pomo ? `Pomodoro ${s.preset}` : s.method === "alat" ? "Sesi dari alat" : "Fokus Bebas";
@@ -39,7 +39,7 @@ FB.onReady(async () => {
     (!s.level && s.dataSource === "device" ? " Belum ada tebakan model selama sesi ini." : "");
   const chips = [`${s.minutes} menit`, pomo ? `${s.cycles} putaran` : FB.METHOD[s.method]]
     .concat(counted ? [`${s.pickups}× HP diangkat`] : []);
-  const levelText = s.level ? `Distraksi ${lv.name.toLowerCase()}` : lv.name;
+  const levelText = s.level ? `Fokus ${lv.name.toLowerCase()}` : lv.name;
   const perMin = counted ? s.pickups / Math.max(1, s.minutes) : null;
   const lightLabel = s.light == null ? "" : s.light >= FB.data.target.lightMin ? "Terang" : "Redup"; // LDR: makin tinggi makin terang
   const tempLabel = s.temp.avg == null ? "" : s.temp.avg > 27 ? "Hangat" : s.temp.avg >= 24 ? "Nyaman" : "Sejuk";
@@ -57,7 +57,7 @@ FB.onReady(async () => {
   $("#content").innerHTML =
     `<section class="hero row-sm wrap-sm">` +
     `<div class="hero-top mobile-only full"><span>${kind}</span><span class="badge-sm ${lv.cls}">${lv.name}</span></div>` +
-    FB.buddyHTML({ face: lv.face, text: FB.clock(s.minutes * 60), badge: s.level === "LOW" ? "ok" : s.level ? "warn" : "", size: "sm" }) +
+    FB.buddyHTML({ face: lv.face, text: FB.clock(s.minutes * 60), badge: s.level === "HIGH" ? "ok" : s.level ? "warn" : "", size: "sm" }) +
     `<div class="hero-body"><h2>${title}</h2><p>${FB.esc(sub)}</p><div class="chips desktop-only">${chips.map((c) => `<span class="chip">${FB.esc(c)}</span>`).join("")}</div></div>` +
     `<div class="hero-side desktop-only"><span class="badge-sm ${lv.cls}">${levelText}</span></div>` +
     `<div class="chips mobile-only full">${chips.map((c) => `<span class="chip">${FB.esc(c)}</span>`).join("")}</div></section>` +
@@ -78,7 +78,7 @@ FB.onReady(async () => {
     [["Lokasi", s.location, ""], ["Cahaya", `${s.light ?? "–"}`, lightLabel], ["Suhu", deg(s.temp.avg), tempLabel], ["Gerakan", `${s.motion ?? "–"}×`, ""]]
       .map(([k, v, e]) => `<div class="env"><small>${k}</small><b>${FB.esc(v)}</b>${e ? `<em>${e}</em>` : ""}</div>`).join("") +
     `</div></section>` +
-    `<section class="card o-pola"><div class="card-head" style="flex-wrap:wrap"><div><h3 class="card-title">Pola distraksi</h3>` +
+    `<section class="card o-pola"><div class="card-head" style="flex-wrap:wrap"><div><h3 class="card-title">Pola fokus</h3>` +
     `<p class="card-sub">Dari awal sampai akhir sesi (${s.start}–${s.end}).</p></div>${FB.legend("sm")}</div>` +
     (s.pattern.length
       ? FB.barChart(s.pattern.map((l, i) => ({ h: s.patternHeights[i], level: l })), { spreadLabels: ticks })
