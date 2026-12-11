@@ -14,7 +14,7 @@ app.py                        dashboard Streamlit yang ter-deploy (streamlit run
 .streamlit/config.toml        tema Streamlit: warna, font lokal (static/fonts/)
 focusbuddy/theme.py, ui.py    CSS dan potongan HTML untuk dashboard Streamlit
 focusbuddy/mascot.py          maskot Buddy untuk dashboard Streamlit
-docker-compose.yml            backend + broker Mosquitto (+ alat pura-pura dengan --profile simulasi)
+docker-compose.yml            backend + broker Mosquitto (+ alat pura-pura dengan --profile simulasi, relay ESP32 dengan --profile alat)
 docker/mosquitto.conf         listener broker untuk ESP32
 web/                          dashboard web baru (dibuka lewat backend: http://localhost:8000/)
   index.html                  landing
@@ -36,6 +36,7 @@ focusbuddy/features.py        hitung fitur per window (dipakai rekam dataset DAN
 focusbuddy/model.py           muat model scikit-learn
 focusbuddy/pixel.py           wajah buddy + angka pixel untuk OLED
 services/inference_service.py MQTT -> fitur -> model -> prediksi + perintah aktuator
+services/mqtt_relay.py        teruskan data ESP32 tim dari broker publik EMQX ke broker lokal
 tools/record_dataset.py       rekam dataset berlabel dari MQTT
 tools/train_example.py        contoh training + format file model
 tools/mqtt_fake_publisher.py  pura-pura jadi ESP32, untuk tes mode Alat
@@ -59,7 +60,8 @@ Lalu buka http://localhost:8000/ dan daftar akun. Yang jalan:
 | `backend` | 8000 | API (`/api`, dokumentasi di `/docs`) sekaligus menyajikan `web/` |
 | `mosquitto` | 1883 | broker MQTT untuk ESP32 dan inference service |
 
-- Belum punya alat? `docker compose --profile simulasi up -d` menambah container yang pura-pura jadi ESP32 (`tools/mqtt_fake_publisher.py`).
+- Alat tim sudah menyala? `docker compose --profile alat up -d` menambah relay yang meneruskan data ESP32 dari broker publik EMQX (lihat [Alat tim lewat broker EMQX](#alat-tim-lewat-broker-emqx)).
+- Belum punya alat? `docker compose --profile simulasi up -d` menambah container yang pura-pura jadi ESP32 (`tools/mqtt_fake_publisher.py`). Simulasi berhenti sendiri setelah 25 menit. Jangan nyalakan bersamaan dengan relay.
 - Edit di `web/` langsung terlihat setelah muat ulang browser. Edit di `backend/` perlu `docker compose up -d --build`.
 - Akun dan riwayat tersimpan di volume `backend-data`, jadi tetap ada setelah `docker compose down`.
 - Log: `docker compose logs -f backend`. Matikan: `docker compose down`.
@@ -126,6 +128,26 @@ Service ini jalan terpisah dari dashboard. Jadi OLED/LED/buzzer tetap bereaksi w
 ### 3. Dashboard
 Dengan Docker, backend sudah berlangganan broker. Buka http://localhost:8000/sesi.html: kamera, sensor, dan tingkat distraksi tampil langsung. Data tersimpan ke Riwayat selama ada sesi yang dimulai dari halaman Mulai Sesi.
 
+### Alat tim lewat broker EMQX
+Firmware ESP32 DevKit tim saat ini tidak menyambung ke Mosquitto di laptop, tapi ke broker publik `broker.emqx.io`
+(topik `focusbuddy/stage3/icha/sensors`, format di [Kontrak pesan MQTT](#kontrak-pesan-mqtt)). `services/mqtt_relay.py`
+berlangganan topik itu, mengubah pesannya ke format `focusbuddy/sensor`, lalu mengirimnya ke broker lokal.
+Backend, inference service, dan dashboard Streamlit tidak perlu diubah.
+
+```bat
+docker compose stop simulator                :: kalau simulasi sedang jalan
+docker compose --profile alat up -d --build
+docker compose logs -f relay                 :: tiap menit: jumlah pesan yang diteruskan
+```
+
+Tanpa Docker: `python services\mqtt_relay.py` (broker lokal di `localhost:1883`).
+
+- Relay butuh internet. Kalau log menulis `0 pesan diteruskan`, cek ESP32 menyala, tersambung Wi-Fi, dan topiknya sama.
+  Identifier topik (`icha`) diatur di `TOPIC_DEVICE_SENSORS` di `focusbuddy/config.py`.
+- Firmware ini belum mengirim status dok HP dan data ESP32-CAM, jadi "HP diangkat" dan kamera di dashboard belum terisi.
+- Broker publik tidak berpassword: siapa pun bisa membaca dan mengirim ke topik itu. Cukup untuk prototipe; untuk
+  demo final, arahkan firmware ke Mosquitto di laptop (`<IP laptop>:1883`) dengan format `focusbuddy/sensor`, lalu relay tidak dipakai lagi.
+
 ### Tes sebelum alat siap
 ```bat
 python tools\train_example.py               :: model contoh dari data sintetis
@@ -144,6 +166,14 @@ Semua payload JSON. ESP32 **tidak perlu jam/NTP**: waktu dicatat laptop saat pes
  "light": 2310, "temperature": 28.4, "humidity": 71.0, "motion": 0, "dock": 1}
 ```
 `timer_state`: `idle` | `running` | `paused` | `completed`. `dock`: 1 = HP di dok (IR mendeteksi), 0 = diangkat. `motion`: status PIR saat itu (0/1).
+
+**Format firmware saat ini** (broker `broker.emqx.io`, topik `focusbuddy/stage3/icha/sensors`), diubah oleh `services/mqtt_relay.py`:
+```json
+{"device": "ESP32", "timestamp_ms": 10000, "session_active": true,
+ "light_raw": 820, "temperature": 27.5, "humidity": 65, "motion": 0}
+```
+`light_raw` → `light`. `session_active` → `timer_state` (`running`/`idle`). Relay membuat `session_id` sendiri tiap sesi aktif
+dimulai atau ESP32 restart, dan menghitung `elapsed_s` dari `timestamp_ms`. Suhu/kelembapan yang `null` atau `NaN` diteruskan sebagai `null`.
 
 **`focusbuddy/vision`**: ESP32-CAM → laptop, 1–3 kali per detik
 ```json

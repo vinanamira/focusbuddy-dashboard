@@ -2,6 +2,7 @@
 #
 #   docker compose up -d --build                  buka http://localhost:8000
 #   docker compose --profile simulasi up -d       ditambah alat pura-pura (tanpa ESP32)
+#   docker compose --profile alat up -d           ditambah relay dari ESP32 tim (broker publik EMQX)
 #   docker compose logs -f backend                lihat log
 #   docker compose down                           matikan (data tetap ada di volume backend-data)
 #
@@ -54,6 +55,22 @@ services:
     healthcheck:
       disable: true  # bukan server, jadi cek /api/health dari Dockerfile tidak berlaku
     restart: on-failure
+
+  # Teruskan data ESP32 tim dari broker publik EMQX ke mosquitto (services/mqtt_relay.py). Hanya jalan dengan --profile alat.
+  # Jangan nyalakan bersamaan dengan simulator: keduanya mengirim ke focusbuddy/sensor.
+  relay:
+    profiles: ["alat"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-u", "services/mqtt_relay.py", "--to-broker", "mosquitto"]
+    volumes:
+      - ./services/mqtt_relay.py:/app/services/mqtt_relay.py:ro
+    depends_on:
+      - mosquitto
+    healthcheck:
+      disable: true  # bukan server, jadi cek /api/health dari Dockerfile tidak berlaku
+    restart: unless-stopped
 
 volumes:
   backend-data:

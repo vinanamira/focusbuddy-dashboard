@@ -66,4 +66,11 @@ TOPIC_VISION = f"{TOPIC_PREFIX}/vision"          # ESP32-CAM -> semua (1-3 Hz)
 TOPIC_PREDICTION = f"{TOPIC_PREFIX}/prediction"  # inference service -> dashboard (per window)
 TOPIC_COMMAND = f"{TOPIC_PREFIX}/command"        # inference service -> ESP32 DevKit (per window)
 
+# Firmware ESP32 DevKit tim saat ini publish ke broker publik EMQX dengan format sendiri
+# (light_raw, session_active, timestamp_ms). services/mqtt_relay.py menerjemahkannya ke TOPIC_SENSOR
+# di broker lokal. Ganti "icha" kalau identifier topik tim berubah.
+DEVICE_BROKER = "broker.emqx.io"
+DEVICE_PORT = 1883
+TOPIC_DEVICE_SENSORS = f"{TOPIC_PREFIX}/stage3/icha/sensors"
+
 BUZZ_COOLDOWN_S = 60  # buzzer maksimal sekali per menit saat prediksi HIGH
