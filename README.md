@@ -146,7 +146,7 @@ Tanpa Docker: `python services\mqtt_relay.py` (broker lokal di `localhost:1883`)
   Identifier topik (`icha`) diatur di `TOPIC_DEVICE_SENSORS` di `focusbuddy/config.py`.
 - Firmware ini belum mengirim status dok HP dan data ESP32-CAM, jadi "HP diangkat" dan kamera di dashboard belum terisi.
 - **Sesi diatur alat, bukan web.** Kamera memulai sesi saat melihat pengguna duduk belajar, menjeda saat pengguna meninggalkan meja, dan alat mengakhirinya. Statusnya dikirim ke topik `focusbuddy/stage3/icha/issession` (format di [Kontrak pesan MQTT](#kontrak-pesan-mqtt)). Web hanya menampilkan statusnya, tanpa tombol Mulai/Jeda/Akhiri.
-- Sesi dari alat dicatat ke **akun yang terakhir masuk** (daftar atau masuk) di web. Data hanya disimpan selama sesi berjalan.
+- **Alatnya hanya satu, jadi sesinya dipakai bersama.** Sesi dari alat disimpan atas nama akun khusus milik alat (tidak bisa dipakai masuk) dan terlihat di semua akun, termasuk akun baru milik tim penilai. Sesi alat tidak bisa dijeda, diakhiri, atau dihapus dari web. Data hanya disimpan selama sesi berjalan.
 - LDR di alat: makin tinggi makin terang (lampu mati ±600–1000, lampu nyala ±3000). Di bawah `FB_TARGET__LIGHT_MIN` (bawaan 2000) web menyarankan menyalakan lampu belajar.
 - Broker publik tidak berpassword: siapa pun bisa membaca dan mengirim ke topik itu. Cukup untuk prototipe; untuk
   demo final, arahkan firmware ke Mosquitto di laptop (`<IP laptop>:1883`) dengan format `focusbuddy/sensor`, lalu relay tidak dipakai lagi.
@@ -179,7 +179,7 @@ Semua payload JSON. ESP32 **tidak perlu jam/NTP**: waktu dicatat laptop saat pes
 ```json
 {"state": "start"}
 ```
-`state`: `start` (kamera melihat pengguna duduk belajar), `pause` (pengguna tidak terlihat), `stop` (sesi selesai). Nilai `true`/`false` (atau `{"issession": true}`) juga diterima sebagai aktif/selesai, tapi tanpa jeda. Relay mengubahnya jadi `timer_state` `running`/`paused`/`idle`; backend memulai, menjeda, melanjutkan, atau mengakhiri sesi milik akun yang terakhir masuk. Selama belum ada pesan di topik ini, relay memakai `session_active` dari pesan sensor (tidak ada kolomnya = tidak aktif).
+`state`: `start` (kamera melihat pengguna duduk belajar), `pause` (pengguna tidak terlihat), `stop` (sesi selesai). Nilai `true`/`false` (atau `{"issession": true}`) juga diterima sebagai aktif/selesai, tapi tanpa jeda. Relay mengubahnya jadi `timer_state` `running`/`paused`/`idle`; backend memulai, menjeda, melanjutkan, atau mengakhiri sesi alat yang terlihat di semua akun. Selama belum ada pesan di topik ini, relay memakai `session_active` dari pesan sensor (tidak ada kolomnya = tidak aktif).
 
 `light_raw` → `light`. Relay membuat `session_id` sendiri tiap sesi aktif
 dimulai atau ESP32 restart, dan menghitung `elapsed_s` dari `timestamp_ms`. Suhu/kelembapan yang `null` atau `NaN` diteruskan sebagai `null`.

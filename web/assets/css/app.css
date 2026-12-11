@@ -644,6 +644,7 @@ body[data-auth] .pub { min-height: 100vh; min-height: 100dvh; display: flex; fle
   .bottom-nav { display: grid; }
   .main { padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); }
   .mobile-only { display: revert !important; }
+  .mobile-only[hidden] { display: none !important; } /* hidden tetap menang, mis. kotak putaran di sesi non-Pomodoro */
   .back-btn.mobile-only, .icon-btn.mobile-only { display: grid !important; }
   .chips.mobile-only { display: flex !important; }
   .btn.mobile-only { display: flex !important; }
