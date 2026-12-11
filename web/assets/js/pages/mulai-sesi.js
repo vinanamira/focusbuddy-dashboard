@@ -16,8 +16,8 @@ FB.onReady(() => {
   $("#hero").innerHTML =
     FB.buddyHTML({ face: "happy", text: `${FB.data.summary.week.sessions} SESI`, badge: "ok" }) +
     `<div class="hero-body"><h2>Siap mulai belajar?</h2>` +
-    `<p class="desktop-only">Taruh buku di meja dan HP di dok. Kamera memantau meja tanpa menyimpan gambar, sensor mencatat suhu, cahaya, dan kelembapan.</p>` +
-    `<p class="mobile-only">Taruh buku di meja dan HP di dok.</p>` +
+    `<p class="desktop-only">Taruh buku di meja dan jauhkan HP. Kamera memantau meja tanpa menyimpan gambar, sensor mencatat suhu, cahaya, dan kelembapan.</p>` +
+    `<p class="mobile-only">Taruh buku di meja dan jauhkan HP.</p>` +
     `<div class="chips mobile-only">${chips}</div></div>` +
     `<div class="hero-side desktop-only">${chips}</div>`;
 
@@ -36,8 +36,6 @@ FB.onReady(() => {
     $("#env-badge").className = "badge-sm gray";
   }
 
-  const buzzer = $("#buzzer");
-  buzzer.checked = prefs.buzzer;
 
   function render() {
     document.querySelectorAll(".method").forEach((m) => {
@@ -74,8 +72,8 @@ FB.onReady(() => {
   }
   start.innerHTML = `${FB.icon("playFill")}Mulai sesi`;
   start.addEventListener("click", () => {
-    // Fokus Bebas: backend mengabaikan preset & cycles.
-    const choice = { method: state.method, preset: state.preset, cycles: state.cycles, buzzer: buzzer.checked };
+    // Fokus Bebas: backend mengabaikan preset & cycles. Buzzer diatur jadwal di ESP32 sendiri, bukan dari web.
+    const choice = { method: state.method, preset: state.preset, cycles: state.cycles };
     start.disabled = true;
     FB.api.post("/sessions", choice)
       .then(() => FB.api.patch("/users/me/preferences", choice).catch(() => null)) // pilihan terakhir jadi bawaan (tampil di Akun)

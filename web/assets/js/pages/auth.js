@@ -10,7 +10,7 @@
   $(".auth-feats").innerHTML = [
     ["video", "Kamera di meja", "Mengenali HP dan buku. Gambarnya tidak disimpan."],
     ["thermo", "Sensor ruang", "Mencatat suhu, kelembapan, dan cahaya."],
-    ["sparkles", "Rekomendasi ruang", "Memberi tahu kalau ruang terlalu panas, lembap, atau terang."],
+    ["sparkles", "Rekomendasi ruang", "Memberi tahu kalau ruang terlalu panas, lembap, atau gelap."],
   ].map(([ic, b, s]) => `<div><span class="ic-box">${FB.icon(ic)}</span><b>${b}</b><small>${s}</small></div>`).join("");
   $("#google").insertAdjacentHTML("afterbegin", FB.google);
 

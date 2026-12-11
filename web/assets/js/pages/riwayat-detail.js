@@ -35,12 +35,12 @@ FB.onReady(async () => {
   const pomo = s.method === "pomodoro";
   const sub = `${pomo ? `Pomodoro ${s.preset}` : "Fokus Bebas"} selama ${s.minutes} menit.` +
     (counted ? ` HP diangkat ${s.pickups} kali${s.streak ? `, fokus terpanjang ${s.streak}` : ""}.` : "") +
-    (!s.level && s.dataSource === "device" ? " Butuh tebakan model atau sensor dok HP untuk menilai distraksi." : "");
+    (!s.level && s.dataSource === "device" ? " Belum ada tebakan model selama sesi ini." : "");
   const chips = [`${s.minutes} menit`, pomo ? `${s.cycles} putaran` : "Fokus Bebas"]
     .concat(counted ? [`${s.pickups}× HP diangkat`] : []);
   const levelText = s.level ? `Distraksi ${lv.name.toLowerCase()}` : lv.name;
   const perMin = counted ? s.pickups / Math.max(1, s.minutes) : null;
-  const lightLabel = s.light == null ? "" : s.light > 900 ? "Terang sekali" : s.light > 500 ? "Terang" : "Redup";
+  const lightLabel = s.light == null ? "" : s.light >= FB.data.target.lightMin ? "Terang" : "Redup"; // LDR: makin tinggi makin terang
   const tempLabel = s.temp.avg == null ? "" : s.temp.avg > 27 ? "Hangat" : s.temp.avg >= 24 ? "Nyaman" : "Sejuk";
   const pct = (v) => (v == null ? "–" : `${v}%`);
   const deg = (v) => (v == null ? "–" : `${FB.num(v)} °C`);
@@ -64,7 +64,7 @@ FB.onReady(async () => {
     `<div class="grid g-4 stats-wrap mt">` +
     [
       ["Skor fokus", pct(s.score), levelText, lv.cls],
-      ["HP diangkat", counted ? `${s.pickups}×` : "–", counted ? `${FB.num(perMin, perMin < 0.2 ? 2 : 1)}× per menit` : "Alat tidak mengirim status dok", ""],
+      ["HP diangkat", counted ? `${s.pickups}×` : "–", counted ? `${FB.num(perMin, perMin < 0.2 ? 2 : 1)}× per menit` : "Belum ada data dari alat", ""],
       ["Rata-rata suhu", deg(s.temp.avg), s.temp.min == null ? "Belum ada data" : `${FB.num(s.temp.min)}–${FB.num(s.temp.max)} °C`, ""],
       ["Kelembapan", pct(s.humidity), `Cahaya ${s.light ?? "–"}`, ""],
     ].map(([k, v, sub2, c]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s ${c}">${FB.esc(sub2)}</div></div>`).join("") +
@@ -82,7 +82,7 @@ FB.onReady(async () => {
     (s.pattern.length
       ? FB.barChart(s.pattern.map((l, i) => ({ h: s.patternHeights[i], level: l })), { spreadLabels: ticks })
       : `<p class="card-sub">${s.dataSource === "device"
-        ? "Belum ada pola karena selama sesi ini belum ada tebakan model maupun status dok HP."
+        ? "Belum ada pola karena selama sesi ini belum ada tebakan model."
         : "Belum ada pola karena alat tidak mengirim data selama sesi ini."}</p>`) +
     `</section></div>` +
     `<div class="col"><section class="card o-kej"><h3 class="card-title">Kejadian sesi</h3>` +

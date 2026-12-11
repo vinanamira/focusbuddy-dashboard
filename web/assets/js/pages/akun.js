@@ -25,7 +25,7 @@ FB.onReady(() => {
     : "Fokus Bebas · tanpa batas waktu";
   $("#method-text").textContent = methodText;
 
-  [["#pref-buzzer", "buzzer", "Peringatan buzzer"], ["#pref-daily", "daily", "Ringkasan harian"]].forEach(([sel, key, label]) => {
+  [["#pref-daily", "daily", "Ringkasan harian"]].forEach(([sel, key, label]) => {
     const el = $(sel);
     el.checked = prefs[key];
     el.addEventListener("change", () => {

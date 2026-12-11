@@ -30,6 +30,7 @@ FB.onReady(() => {
     readings: [],    // {tS, light, temperature, humidity, motion}
     sensor: null,
     dock: null,      // status dok terakhir; null = alat tidak mengirim status dok (HP diangkat tidak terukur)
+    timerState: null, // status sesi di alat: running | idle | paused | completed (data hanya dicatat saat running)
     vision: null,
     phoneVisible: null,
     online: data.device.online,
@@ -51,6 +52,7 @@ FB.onReady(() => {
   function applyLive(live) {
     st.sensor = live.sensor;
     st.dock = live.dock;
+    st.timerState = live.timerState;
     st.vision = live.vision;
     st.phoneVisible = live.phoneVisible;
     st.online = live.online;
@@ -73,6 +75,7 @@ FB.onReady(() => {
     else if (type === "sensor") {
       st.sensor = d.sensor;
       st.dock = d.dock;
+      st.timerState = d.timerState;
       st.online = true;
       if (!act || act.status === "running") {
         st.readings.push(Object.assign({ tS: elapsed() }, d.sensor));
@@ -118,7 +121,7 @@ FB.onReady(() => {
   $("#legend-m").innerHTML = FB.legend("sm");
   $("#recheck").innerHTML = FB.icon("refresh") + $("#recheck").textContent;
   const tg = data.target;
-  $("#rec-target").textContent = `Target: suhu paling tinggi ${FB.num(tg.tempMax, 0)} °C, kelembapan ${FB.num(tg.humMin, 0)} sampai ${FB.num(tg.humMax, 0)}%, cahaya di bawah ${FB.num(tg.lightMax, 0)}.`;
+  $("#rec-target").textContent = `Target: suhu paling tinggi ${FB.num(tg.tempMax, 0)} °C, kelembapan ${FB.num(tg.humMin, 0)} sampai ${FB.num(tg.humMax, 0)}%, cahaya minimal ${FB.num(tg.lightMin, 0)}.`;
 
   // ---------------------------------------------------------------- Render
   const cache = {};
@@ -171,8 +174,9 @@ FB.onReady(() => {
       out.push(["thermo", `Suhu ${FB.num(cur.temperature)} °C · target ~${t.tempIdeal} °C`, "Turunkan suhu AC atau nyalakan kipas agar ruang lebih sejuk."]);
     if (cur.humidity != null && (cur.humidity > t.humMax || cur.humidity < t.humMin))
       out.push(["drop", `Kelembapan ${FB.num(cur.humidity, 0)}% · target ${t.humMin}–${t.humMax}%`, cur.humidity > t.humMax ? "Buka ventilasi atau jendela supaya kamar tidak pengap." : "Udara terlalu kering. Taruh segelas air atau matikan AC sebentar."]);
-    if (cur.light != null && cur.light > t.lightMax)
-      out.push(["sun", `Cahaya ${FB.num(cur.light, 0)} · target di bawah ${t.lightMax}`, "Redupkan lampu utama atau tutup tirai."]);
+    // LDR di alat: makin tinggi makin terang. Yang dihindari meja gelap (lampu belajar mati).
+    if (cur.light != null && cur.light < t.lightMin)
+      out.push(["sun", `Cahaya ${FB.num(cur.light, 0)} · target minimal ${t.lightMin}`, "Nyalakan lampu belajar supaya meja tidak gelap."]);
     return out;
   }
 
@@ -205,7 +209,7 @@ FB.onReady(() => {
     // Sama dengan CLASS_HINT di focusbuddy/config.py: kejadian yang tercatat, bukan penilaian orangnya.
     LOW: "HP jarang muncul di meja. Tebakan model diperbarui tiap 10 detik.",
     MODERATE: "HP sesekali diambil atau terlihat. Tebakan model diperbarui tiap 10 detik.",
-    HIGH: "HP sering dipegang atau dipakai. Coba taruh HP di dok atau di luar jangkauan.",
+    HIGH: "HP sering dipegang atau dipakai. Coba taruh HP di luar jangkauan.",
   };
 
   function render() {
@@ -274,6 +278,8 @@ FB.onReady(() => {
     $("#level-bar").textContent = lv.name;
     $("#level-text").textContent = level
       ? LEVEL_TEXT[level]
+      : st.online && act && st.timerState && st.timerState !== "running"
+        ? "Sesi di alat belum dimulai, jadi datanya belum dicatat. Tekan tombol sesi di ESP32."
       : st.online
         ? "Belum ada tebakan dari model. Jalankan services/inference_service.py di laptop."
         : "Alat belum mengirim data. Pastikan ESP32 menyala dan tersambung ke Wi-Fi yang ada internetnya.";
@@ -316,7 +322,7 @@ FB.onReady(() => {
       }
       setHTML("#gangguan", FB.barChart(buckets));
     } else {
-      setHTML("#gangguan", `<p class="card-sub">${st.online ? "Alat belum mengirim status dok HP, jadi HP diangkat belum bisa dihitung." : "Muncul setelah alat mengirim data."}</p>`);
+      setHTML("#gangguan", `<p class="card-sub">${st.online ? "HP diangkat belum bisa dihitung karena alat belum mengirim datanya." : "Muncul setelah alat mengirim data."}</p>`);
     }
 
     // Kejadian
