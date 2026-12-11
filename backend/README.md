@@ -82,7 +82,7 @@ Semua di bawah `/api`. Kecuali `health`, `auth`, dan `iot`, semua butuh header `
 | POST | `/auth/register`, `/auth/login` | daftar, masuk. Balasan berisi `accessToken` |
 | GET, PATCH | `/users/me` | profil (yang bisa diubah: nama) |
 | POST | `/users/me/password` | ganti sandi. Token lama langsung tidak berlaku |
-| GET, PATCH | `/users/me/preferences` | buzzer, ringkasan harian, metode, preset, putaran |
+| GET, PATCH | `/users/me/preferences` | ringkasan harian, metode, preset, putaran (`buzzer` masih diterima, tapi buzzer diatur ESP32 sendiri) |
 | POST | `/sessions` | mulai sesi (Pomodoro butuh `preset` + `cycles`) |
 | GET | `/sessions/active` | sesi yang sedang berjalan (bentuk `fb-active`) |
 | POST | `/sessions/{id}/pause`, `/resume`, `/end` | jeda, lanjut, akhiri. `end` menghitung ringkasan |

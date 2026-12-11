@@ -5,7 +5,7 @@ Asisten meja belajar untuk pelajar, dengan maskot **Buddy**, untuk Final Project
 - **Dashboard Streamlit** (`app.py`): dashboard lama yang saat ini ter-deploy. Sudah membaca data simulasi CSV dan MQTT asli.
 - **Dashboard web** (`web/`): HTML + CSS + JS biasa, tanpa build. Tampilan sesuai desain Figma tim, desktop dan HP, mode terang/gelap. Datanya dari `backend/`.
 - **Backend** (`backend/`): FastAPI + SQLite. Akun, sesi, riwayat, dan data alat langsung dari MQTT. Jalan di Docker bersama broker Mosquitto.
-- **Jalur IoT** (Python): ESP32 kirim data lewat MQTT, inference service menebak tingkat distraksi lalu memerintah OLED, LED, dan buzzer.
+- **Jalur IoT** (Python): ESP32 kirim data lewat MQTT, inference service menebak tingkat distraksi. OLED, LED, dan buzzer diatur jadwal di ESP32 sendiri (buzzer berbunyi saat waktu Pomodoro habis).
 
 > **Web wajib ditemani backend.** Tanpa backend yang jalan, halaman aplikasi menampilkan pesan cara menyalakannya. Data contoh dan simulasi lama sudah dihapus.
 
@@ -123,7 +123,7 @@ Alternatif tanpa installer: `pip install amqtt` lalu jalankan `amqtt`.
 ```bat
 python services\inference_service.py
 ```
-Service ini jalan terpisah dari dashboard. Jadi OLED/LED/buzzer tetap bereaksi walaupun dashboard ditutup.
+Service ini jalan terpisah dari dashboard, jadi tebakan tetap jalan walaupun dashboard ditutup.
 
 ### 3. Dashboard
 Dengan Docker, backend sudah berlangganan broker. Buka http://localhost:8000/sesi.html: kamera, sensor, dan tingkat distraksi tampil langsung. Data tersimpan ke Riwayat selama ada sesi yang dimulai dari halaman Mulai Sesi.
@@ -145,6 +145,8 @@ Tanpa Docker: `python services\mqtt_relay.py` (broker lokal di `localhost:1883`)
 - Relay butuh internet. Kalau log menulis `0 pesan diteruskan`, cek ESP32 menyala, tersambung Wi-Fi, dan topiknya sama.
   Identifier topik (`icha`) diatur di `TOPIC_DEVICE_SENSORS` di `focusbuddy/config.py`.
 - Firmware ini belum mengirim status dok HP dan data ESP32-CAM, jadi "HP diangkat" dan kamera di dashboard belum terisi.
+- Data hanya dicatat saat sesi di alat aktif (`session_active: true`) dan ada sesi yang dimulai di web. FocusBuddy dipakai saat belajar, bukan pemantauan 24 jam.
+- LDR di alat: makin tinggi makin terang (lampu mati ±600–1000, lampu nyala ±3000). Di bawah `FB_TARGET__LIGHT_MIN` (bawaan 2000) web menyarankan menyalakan lampu belajar.
 - Broker publik tidak berpassword: siapa pun bisa membaca dan mengirim ke topik itu. Cukup untuk prototipe; untuk
   demo final, arahkan firmware ke Mosquitto di laptop (`<IP laptop>:1883`) dengan format `focusbuddy/sensor`, lalu relay tidak dipakai lagi.
 
@@ -191,7 +193,7 @@ dimulai atau ESP32 restart, dan menghitung `elapsed_s` dari `timestamp_ms`. Suhu
 ```json
 {"level": "HIGH", "face": "worried", "buzz": true}
 ```
-ESP32 cukup menuruti pesan ini: gambar wajah sesuai `face`, nyalakan LED sesuai `level` (hijau/kuning/merah), bunyikan buzzer singkat kalau `buzz` true (sudah dibatasi maksimal sekali per menit). Karena itu semua output fisik dipicu hasil prediksi model, bukan if-else dari nilai sensor.
+Rancangan awal: ESP32 menuruti pesan ini (wajah sesuai `face`, LED sesuai `level`, buzzer kalau `buzz` true). **Firmware tim saat ini tidak memakai topik ini**: OLED, LED, dan buzzer diatur jadwal di ESP32 sendiri, dan buzzer berbunyi saat waktu Pomodoro habis. Web tidak memerintah alat.
 
 ## Untuk tim hardware: wajah OLED
 
