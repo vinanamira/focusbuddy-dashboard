@@ -178,7 +178,7 @@ FB.onReady(() => {
       $("#rec-badge").textContent = "Belum ada data";
       $("#rec-badge").className = "badge-sm gray";
       $("#rec-lead").textContent = "Sensor ruang belum mengirim data.";
-      $("#recs").innerHTML = `<div class="rec">${FB.icon("thermo")}<div><b>Menunggu sensor ruang</b><span>Pastikan ESP32 DevKit menyala dan satu Wi-Fi dengan laptop.</span></div></div>`;
+      $("#recs").innerHTML = `<div class="rec">${FB.icon("thermo")}<div><b>Menunggu sensor ruang</b><span>Pastikan ESP32 DevKit menyala dan tersambung ke Wi-Fi yang ada internetnya.</span></div></div>`;
       return;
     }
     const recs = recommendations(st.sensor);
@@ -264,7 +264,7 @@ FB.onReady(() => {
       ? LEVEL_TEXT[level]
       : st.online
         ? "Belum ada tebakan dari model. Jalankan services/inference_service.py di laptop."
-        : "Alat belum mengirim data. Pastikan ESP32 menyala dan satu Wi-Fi dengan laptop.";
+        : "Alat belum mengirim data. Pastikan ESP32 menyala dan tersambung ke Wi-Fi yang ada internetnya.";
 
     // Kamera
     const sc = (st.vision && st.vision.scores) || {};

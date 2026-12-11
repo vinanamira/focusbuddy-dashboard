@@ -419,7 +419,7 @@ class MqttSource:
         elif now - last_msg > self.STALE_S:
             snap.status = "waiting"
             snap.status_text = ("Broker sudah terhubung, tapi alat belum mengirim data 5 detik terakhir. "
-                                "Cek apakah ESP32 menyala dan satu Wi-Fi dengan laptop.")
+                                "Cek apakah ESP32 menyala dan tersambung ke Wi-Fi yang ada internetnya.")
         if snap.status == "ok" and len(hist) > 2 * WINDOW_S and windows.empty:
             snap.notes.append(
                 "Data sensor sudah masuk, tapi tebakan belum ada. "
