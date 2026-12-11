@@ -33,7 +33,7 @@ docker compose up -d --build
 ```
 
 Backend + dashboard web di http://localhost:8000/, broker Mosquitto di port 1883, dan MQTT sudah menyala.
-Tambah `--profile simulasi` untuk alat pura-pura. Detail lain (log, volume, Laragon) ada di README root.
+Detail lain (log, volume, cadangan) ada di bagian "Deploy" README root.
 `backend/.env` ikut dibaca kalau ada, tapi pengaturan MQTT dan lokasi database ditetapkan di `docker-compose.yml`.
 
 ## Menjalankan tanpa Docker (Windows)
@@ -175,11 +175,6 @@ origin `http://localhost` sudah diizinkan CORS. Alamat lain bisa diisi lewat loc
 
 ## Deploy
 
-Server saat ini masih menjalankan `streamlit run app.py`; jangan hapus file Streamlit.
-Untuk memakai backend ini di VPS, pemegang akses VPS perlu:
-
-1. Isi `backend/.env` dengan `FB_ENV=production` dan `FB_SECRET_KEY` acak (minimal 32 karakter).
-2. Jalankan `docker compose up -d --build` (atau `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`,
-   satu worker, sebagai service).
-3. Arahkan nginx ke port 8000, termasuk header `Upgrade`/`Connection` untuk WebSocket `/api/live/ws`.
-4. Jangan buka port 1883 ke internet: broker di `docker/mosquitto.conf` tidak memakai sandi.
+Langkah deploy, pengaturan, dan cara mengecek server ada di bagian "Deploy" README root.
+Tanpa Docker: `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000` dari root repo, satu worker
+(status alat dan WebSocket disimpan di memori), dengan relay `services/mqtt_relay.py` dijalankan terpisah.
