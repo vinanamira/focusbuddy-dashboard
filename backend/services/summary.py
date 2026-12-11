@@ -28,7 +28,7 @@ BAR_LOW, BAR_HIGH = 24, 90  # tinggi batang grafik pola (persen), sama dengan da
 
 NO_DEVICE_REPORT = (
     "Alat tidak mengirim data selama sesi ini, jadi distraksi dan kondisi ruang tidak bisa dihitung. "
-    "Pastikan alat menyala dan tersambung ke Wi-Fi yang ada internetnya sebelum mulai sesi."
+    "Pastikan alat menyala, tersambung ke Wi-Fi yang ada internetnya, dan sesi di alat juga sudah dimulai."
 )
 NO_SENSOR_REPORT = (
     "Data sensor ruang tidak masuk selama sesi, jadi kondisi ruang belum bisa dinilai. Cek sambungan ESP32 DevKit."

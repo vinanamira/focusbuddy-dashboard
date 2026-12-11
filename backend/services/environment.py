@@ -23,12 +23,9 @@ def fmt_num(value: float, digits: int = 1) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
-def light_label(light: float) -> str:
-    if light > 900:
-        return "Terang sekali"
-    if light > 500:
-        return "Terang"
-    return "Redup"
+def light_label(light: float, target: RoomTarget) -> str:
+    """LDR di alat: makin tinggi makin terang (lampu menyala), makin rendah makin gelap."""
+    return "Terang" if light >= target.light_min else "Redup"
 
 
 def temp_label(temp: float) -> str:
@@ -64,12 +61,12 @@ def recommendations(
                 ),
             )
         )
-    if light is not None and light > target.light_max:
+    if light is not None and light < target.light_min:
         out.append(
             Rec(
                 kind="light",
-                title=f"Cahaya {fmt_num(light, 0)} · target di bawah {fmt_num(target.light_max, 0)}",
-                advice="Redupkan lampu utama atau tutup tirai.",
+                title=f"Cahaya {fmt_num(light, 0)} · target minimal {fmt_num(target.light_min, 0)}",
+                advice="Nyalakan lampu belajar supaya meja tidak gelap.",
             )
         )
     return out

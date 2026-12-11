@@ -76,7 +76,7 @@ async def dashboard(
         summary=SummaryAll(**{k: stats.range_summary(done, k, today) for k in ("today", "week", "all")}),
         trend7=stats.trend(done, today, 7),
         env=env,
-        insight=stats.insight(done),
+        insight=stats.insight(done, settings.target),
         flow=flow,
         target=TargetOut(**settings.target.model_dump()),
         sensors_start=live.sensor,

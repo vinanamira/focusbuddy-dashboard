@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 from focusbuddy.config import CLASS_NAME, LEVEL
 
+from ..core.settings import RoomTarget
 from .environment import light_label
 from .summary import level_from_mean
 
@@ -127,10 +128,10 @@ def trend(sessions: Sequence[DoneSession], today: date, days: int = 7) -> list[d
     return out
 
 
-def insight(sessions: Sequence[DoneSession]) -> dict[str, object]:
+def insight(sessions: Sequence[DoneSession], target: RoomTarget) -> dict[str, object]:
     """Kondisi cahaya dengan skor rata-rata tertinggi. Aturan sederhana; nanti bisa diganti analisis LLM."""
     rows = [
-        (light_label(s.light), s.score, s.temp_avg)
+        (light_label(s.light, target), s.score, s.temp_avg)
         for s in sessions
         if s.score is not None and s.temp_avg is not None and s.light is not None
     ]

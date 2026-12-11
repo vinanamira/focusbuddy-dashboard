@@ -30,7 +30,9 @@ class RoomTarget(BaseModel):
     temp_ideal: float = Field(24, ge=10, le=40)  # °C, ditampilkan sebagai target
     hum_min: float = Field(45, ge=0, le=100)  # %RH
     hum_max: float = Field(65, ge=0, le=100)  # %RH
-    light_max: float = Field(900, ge=0, le=4095)  # LDR (ADC mentah), di atas ini terlalu terang
+    # LDR (ADC mentah) di alat tim: makin tinggi makin terang. Di bawah ini meja dianggap gelap.
+    # Data notebook tim: lampu mati ±600-1000, lampu nyala ±3000. Ubah lewat FB_TARGET__LIGHT_MIN.
+    light_min: float = Field(2000, ge=0, le=4095)
 
     @model_validator(mode="after")
     def _check_order(self) -> RoomTarget:

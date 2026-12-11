@@ -101,7 +101,7 @@ class TestSnapshot:
             "light_label": "Redup",
             "status": "Perlu diatur",
         }
-        assert [r["kind"] for r in snap["recommendations"]] == ["temperature"]
+        assert [r["kind"] for r in snap["recommendations"]] == ["temperature", "light"]  # 300: meja gelap
 
     def test_invalid_counter(self) -> None:
         live = LiveState()

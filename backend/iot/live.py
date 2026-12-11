@@ -197,7 +197,7 @@ class LiveState:
             "temp": temp,
             "humidity": hum,
             "light": light,
-            "light_label": light_label(light) if light is not None else None,
+            "light_label": light_label(light, target) if light is not None else None,
             "status": env_status(recs, missing_names(temperature=temp, humidity=hum, light=light)),
         }
         return env, [dict(r) for r in recs]

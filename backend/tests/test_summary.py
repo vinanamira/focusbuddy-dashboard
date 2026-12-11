@@ -205,22 +205,22 @@ class TestSummarize:
         assert _summ(readings=[ReadingPoint(0, light=100)]).motion is None
 
     def test_report_mentions_what_is_off(self) -> None:
-        s = _summ(readings=[ReadingPoint(0, light=2400, temperature=28.1, humidity=77)])
-        assert s.report.startswith("Selama sesi, suhu 28,1 °C, kelembapan 77%, cahaya 2400 belum sesuai target.")
+        s = _summ(readings=[ReadingPoint(0, light=800, temperature=28.1, humidity=77)])
+        assert s.report.startswith("Selama sesi, suhu 28,1 °C, kelembapan 77%, cahaya 800 belum sesuai target.")
 
     def test_report_when_room_is_fine(self) -> None:
-        s = _summ(readings=[ReadingPoint(0, light=400, temperature=24, humidity=55)])
+        s = _summ(readings=[ReadingPoint(0, light=2500, temperature=24, humidity=55)])
         assert s.report == "Kondisi ruang sudah sesuai pola fokus terbaikmu. Pertahankan."
 
     def test_report_names_unread_sensors(self) -> None:
-        s = _summ(readings=[ReadingPoint(0, light=400)])
+        s = _summ(readings=[ReadingPoint(0, light=2500)])
         assert s.report == (
             "Cahaya sudah sesuai target. Suhu dan kelembapan tidak terbaca selama sesi. "
             "Cek sambungan sensornya di ESP32 DevKit."
         )
-        s = _summ(readings=[ReadingPoint(0, light=2000)])
+        s = _summ(readings=[ReadingPoint(0, light=800)])
         assert s.report == (
-            "Selama sesi, cahaya 2000 belum sesuai target. Redupkan lampu utama atau tutup tirai. "
+            "Selama sesi, cahaya 800 belum sesuai target. Nyalakan lampu belajar supaya meja tidak gelap. "
             "Suhu dan kelembapan tidak terbaca selama sesi."
         )
 
@@ -234,10 +234,11 @@ class TestEnvironment:
         assert fmt_num(value) == text
 
     @pytest.mark.parametrize(
-        ("light", "label"), [(0, "Redup"), (500, "Redup"), (501, "Terang"), (900, "Terang"), (901, "Terang sekali")]
+        ("light", "label"), [(0, "Redup"), (1999, "Redup"), (2000, "Terang"), (4095, "Terang")]
     )
-    def test_light_label(self, light: float, label: str) -> None:
-        assert light_label(light) == label
+    def test_light_label_higher_is_brighter(self, light: float, label: str) -> None:
+        assert light_label(light, TARGET) == label
+        assert light_label(light, RoomTarget(light_min=0)) == "Terang"
 
     @pytest.mark.parametrize(
         ("temp", "label"), [(20, "Sejuk"), (23.9, "Sejuk"), (24, "Nyaman"), (27, "Nyaman"), (27.1, "Hangat")]
@@ -246,21 +247,26 @@ class TestEnvironment:
         assert temp_label(temp) == label
 
     def test_no_recommendation_on_target(self) -> None:
-        recs = recommendations(temperature=25, humidity=45, light=900, target=TARGET)
+        recs = recommendations(temperature=25, humidity=45, light=2000, target=TARGET)
         assert recs == [] and env_status(recs) == "Nyaman"
 
     def test_all_three_recommendations(self) -> None:
-        recs = recommendations(temperature=27.4, humidity=77, light=2404, target=TARGET)
+        recs = recommendations(temperature=27.4, humidity=77, light=640, target=TARGET)
         assert [r["kind"] for r in recs] == ["temperature", "humidity", "light"]
         assert recs[0]["title"] == "Suhu 27,4 °C · target ~24 °C"
         assert "ventilasi" in recs[1]["advice"]
+        assert recs[2] == {
+            "kind": "light",
+            "title": "Cahaya 640 · target minimal 2000",
+            "advice": "Nyalakan lampu belajar supaya meja tidak gelap.",
+        }
         assert env_status(recs) == "Perlu diatur"
 
     def test_status_incomplete_when_a_sensor_is_missing(self) -> None:
-        missing = missing_names(temperature=None, humidity=None, light=400)
+        missing = missing_names(temperature=None, humidity=None, light=2500)
         assert missing == ["suhu", "kelembapan"]
         assert env_status([], missing) == "Belum lengkap"
-        recs = recommendations(temperature=None, humidity=None, light=2000, target=TARGET)
+        recs = recommendations(temperature=None, humidity=None, light=800, target=TARGET)
         assert env_status(recs, missing) == "Perlu diatur"
 
     @pytest.mark.parametrize(

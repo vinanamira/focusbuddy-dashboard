@@ -40,7 +40,7 @@ class TestSnapshot:
     def test_recommendations(self, client: TestClient, auth: dict[str, str]) -> None:
         client.post("/api/iot/sensor", json=sensor(temperature=24, humidity=30, light=200), headers=DEVICE)
         live = client.get("/api/live", headers=auth).json()
-        assert [r["kind"] for r in live["recommendations"]] == ["humidity"]
+        assert [r["kind"] for r in live["recommendations"]] == ["humidity", "light"]  # 200: meja gelap
         assert live["env"]["status"] == "Perlu diatur" and live["env"]["lightLabel"] == "Redup"
 
 

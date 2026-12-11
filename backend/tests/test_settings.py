@@ -67,7 +67,7 @@ def test_nested_target_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     [
         ({"temp_ideal": 30, "temp_max": 25}, "temp_ideal"),
         ({"hum_min": 70, "hum_max": 60}, "hum_min"),
-        ({"light_max": 5000}, "light_max"),
+        ({"light_min": 5000}, "light_min"),
     ],
 )
 def test_target_validation(target: dict[str, float], message: str) -> None:

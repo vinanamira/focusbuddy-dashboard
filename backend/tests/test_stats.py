@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from backend.core.settings import RoomTarget
 from backend.services.stats import DAY_SHORT, DoneSession, day_streak, insight, mean_level, range_summary, trend
 
 TODAY = date(2026, 12, 11)  # Jumat
@@ -113,7 +114,7 @@ class TestTrend:
 
 class TestInsight:
     def test_not_enough_data(self) -> None:
-        out = insight([s(0), s(1), s(2, temp=None)])
+        out = insight([s(0), s(1), s(2, temp=None)], RoomTarget())
         assert out["source"] == "none" and out["tags"] == []
         assert "3 sesi" in out["text"]
 
@@ -122,9 +123,9 @@ class TestInsight:
             s(0, score=95, light=400, temp=24.2),
             s(1, score=85, light=450, temp=23.8),
             s(2, score=50, light=2200, temp=29.0),
-            s(3, score=60, light=1500, temp=28.5),
+            s(3, score=60, light=3000, temp=28.5),
         ]
-        out = insight(data)
+        out = insight(data, RoomTarget())
         assert out["source"] == "rule"
         assert out["text"] == "Skor fokusmu paling tinggi saat cahaya redup dan suhu ruang sekitar 24 °C."
         assert out["tags"] == ["Cahaya redup · 90%", "Suhu ~24 °C"]

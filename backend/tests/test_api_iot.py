@@ -121,7 +121,7 @@ class TestSessionFlow:
         assert out["level"] == "LOW" and out["score"] == round(100 * (0.425 + 0.5 * 0.15))
         assert out["minutes"] == 12  # 141 dtk + 1 + 600 setelah jeda = 742 dtk
         assert len(out["pattern"]) == 11 and len(out["patternHeights"]) == 11
-        assert "suhu 28,0 °C" in out["report"] and "cahaya 2400" in out["report"]
+        assert "suhu 28,0 °C" in out["report"] and "cahaya" not in out["report"]  # 2400: lampu menyala
         texts = [e[1] for e in out["events"]]
         assert texts[:4] == [
             "Sesi Pomodoro dimulai",
@@ -214,10 +214,10 @@ class TestDashboard:
             "temp": 28.4,
             "humidity": 71.0,
             "light": 2310.0,
-            "lightLabel": "Terang sekali",
+            "lightLabel": "Terang",
             "status": "Perlu diatur",
         }
-        assert d["target"] == {"tempMax": 25.0, "tempIdeal": 24.0, "humMin": 45.0, "humMax": 65.0, "lightMax": 900.0}
+        assert d["target"] == {"tempMax": 25.0, "tempIdeal": 24.0, "humMin": 45.0, "humMax": 65.0, "lightMin": 2000.0}
         assert [f["name"] for f in d["flow"]] == ["ESP32 DevKit", "ESP32-CAM", "Layanan model", "Aplikasi FocusBuddy"]
         assert d["sensorsStart"]["light"] == 2310.0
         assert set(d["device"]) >= {"name", "firmware", "online"}
@@ -286,12 +286,12 @@ class TestSensorOnlyFirmware:
         sid = start_session(client, auth)["id"]
         for _ in range(5):
             clock.advance(1)
-            _post(client, "sensor", self._only_sensor(temperature=None, humidity=None, light=400))
+            _post(client, "sensor", self._only_sensor(temperature=None, humidity=None, light=2500))
         clock.advance(60)
         out = client.post(f"/api/sessions/{sid}/end", headers=auth).json()
         assert out["dataSource"] == "device"
         assert out["pickups"] is None and out["level"] is None and out["score"] is None and out["streak"] is None
-        assert out["pattern"] == [] and out["light"] == 400
+        assert out["pattern"] == [] and out["light"] == 2500
         assert out["report"] == (
             "Cahaya sudah sesuai target. Suhu dan kelembapan tidak terbaca selama sesi. "
             "Cek sambungan sensornya di ESP32 DevKit."
@@ -299,7 +299,7 @@ class TestSensorOnlyFirmware:
         assert out["events"][-1][1] == "Sesi selesai · ringkasan tersimpan"
 
     def test_room_status_incomplete_when_dht_fails(self, client: TestClient, auth: dict[str, str]) -> None:
-        _post(client, "sensor", self._only_sensor(temperature=None, humidity=None, light=400))
+        _post(client, "sensor", self._only_sensor(temperature=None, humidity=None, light=2500))
         env = client.get("/api/dashboard", headers=auth).json()["env"]
         assert env["status"] == "Belum lengkap" and env["temp"] is None
 
@@ -313,3 +313,10 @@ class TestSensorOnlyFirmware:
         assert client.get("/api/dashboard", headers=auth).json()["env"] is None
         live = client.get("/api/live", headers=auth).json()
         assert live["sensor"] is None and live["env"] is None and live["recommendations"] == []
+
+    def test_idle_device_is_not_recorded(self, client: TestClient, auth: dict[str, str]) -> None:
+        start_session(client, auth)
+        idle = _post(client, "sensor", self._only_sensor(timer_state="idle")).json()
+        running = _post(client, "sensor", self._only_sensor()).json()
+        assert idle["stored"] is False and running["stored"] is True
+        assert client.get("/api/live", headers=auth).json()["timerState"] == "running"

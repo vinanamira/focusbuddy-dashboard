@@ -58,7 +58,7 @@ class TargetOut(ApiModel):
     temp_ideal: float
     hum_min: float
     hum_max: float
-    light_max: float
+    light_min: float
 
 
 class DashboardOut(ApiModel):
