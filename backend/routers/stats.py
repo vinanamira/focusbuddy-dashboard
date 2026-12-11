@@ -58,7 +58,7 @@ async def dashboard(
     done = await sessions.load_done(db, user.id, settings.tz)
     open_s = await sessions.get_open(db, user.id)
     live = request.app.state.live
-    env, _ = live.env(settings.target)
+    env, _ = live.env(settings.target, now.timestamp())
     device: DeviceInfo = device_info(request, now)
     recent, _ = await sessions.list_done(db, user.id, limit=20)
     events = await sessions.events_for(db, [s.id for s in recent])

@@ -3,9 +3,11 @@
 Aturan:
 - Tingkat distraksi dan skor diambil dari prediksi model (rata-rata peluang tiap kelas),
   bukan dari if-else nilai sensor.
-- Kalau model belum mengirim prediksi tapi sensor ada, dipakai cadangan dari frekuensi HP diangkat
-  (ambangnya sama dengan simulasi di web/assets/js/pages/sesi.js).
-- Tanpa data alat sama sekali, tingkat dan skor dibiarkan kosong (None): lebih jujur daripada menebak.
+- Kalau model belum mengirim prediksi tapi alat mengirim status dok HP, dipakai cadangan dari frekuensi
+  HP diangkat (ambangnya sama dengan simulasi di web/assets/js/pages/sesi.js).
+- Tanpa prediksi dan tanpa status dok (mis. firmware yang hanya mengirim LDR, DHT, PIR), tingkat, skor,
+  HP diangkat, dan fokus terpanjang dibiarkan kosong (None): 0 kali diangkat belum tentu berarti fokus.
+- Tanpa data alat sama sekali, semuanya kosong: lebih jujur daripada menebak.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from focusbuddy.config import CLASSES, LEVEL
 
 from ..core.settings import RoomTarget
 from ..schemas.common import PRESETS
-from .environment import recommendations, report_text
+from .environment import missing_names, recommendations, report_text
 
 MAX_BARS = 11
 MIN_BARS = 3
@@ -40,6 +42,7 @@ class ReadingPoint:
     temperature: float | None = None
     humidity: float | None = None
     motion: int | None = None
+    dock: int | None = None  # 1 = HP di dok, 0 = diangkat, None = alat tidak mengirim status dok
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,7 @@ class PredictionPoint:
 @dataclass(frozen=True)
 class Summary:
     minutes: int
-    pickups: int
+    pickups: int | None  # None = alat tidak mengirim status dok, jadi HP diangkat tidak terukur
     level: str | None
     score: int | None
     streak_s: float | None
@@ -128,9 +131,15 @@ def cycles_done(preset: str | None, cycles_target: int | None, active_s: float) 
 
 
 def build_pattern(
-    active_s: float, predictions: Sequence[PredictionPoint], pickup_times: Sequence[float]
+    active_s: float, predictions: Sequence[PredictionPoint], pickup_times: Sequence[float] | None
 ) -> tuple[list[str], list[int]]:
-    """Bagi sesi jadi 3-11 batang. Tiap batang: rata-rata prediksi, atau cadangan dari HP diangkat."""
+    """Bagi sesi jadi 3-11 batang. Tiap batang: rata-rata prediksi, atau cadangan dari HP diangkat.
+
+    pickup_times None berarti alat tidak mengirim status dok: batang tanpa prediksi ikut batang terdekat
+    yang ada prediksinya, dan tanpa prediksi sama sekali polanya kosong.
+    """
+    if pickup_times is None and not predictions:
+        return [], []
     n = min(MAX_BARS, max(MIN_BARS, minutes_of(active_s)))
     size = active_s / n
 
@@ -141,20 +150,26 @@ def build_pattern(
     for p in predictions:
         levels[bucket(p.t_s)].append(LEVEL[p.label])
     lifts = [0] * n
-    for t in pickup_times:
+    for t in pickup_times or []:
         lifts[bucket(t)] += 1
 
-    pattern, heights = [], []
+    bars: list[tuple[str, int] | None] = []
     for i in range(n):
         if levels[i]:
             mean = statistics.fmean(levels[i])
-            pattern.append(level_from_mean(mean))
-            heights.append(round(BAR_LOW + (mean - 1) / 2 * (BAR_HIGH - BAR_LOW)))
-        else:
+            bars.append((level_from_mean(mean), round(BAR_LOW + (mean - 1) / 2 * (BAR_HIGH - BAR_LOW))))
+        elif pickup_times is not None:
             rate = lifts[i] / max(size / 60, 1)
-            pattern.append(_level_from_rate(rate, 0.4, 1.0))
-            heights.append(min(BAR_HIGH, round(BAR_LOW + rate * 40)))
-    return pattern, heights
+            bars.append((_level_from_rate(rate, 0.4, 1.0), min(BAR_HIGH, round(BAR_LOW + rate * 40))))
+        else:
+            bars.append(None)
+    # Batang kosong (hanya tanpa status dok) ikut batang sebelumnya; yang paling awal ikut batang pertama yang terisi.
+    first = next(b for b in bars if b is not None)
+    filled, prev = [], first
+    for b in bars:
+        prev = b or prev
+        filled.append(prev)
+    return [b[0] for b in filled], [b[1] for b in filled]
 
 
 def _stats(values: Sequence[float | None]) -> tuple[float | None, float | None, float | None]:
@@ -175,14 +190,15 @@ def summarize(
     target: RoomTarget,
 ) -> Summary:
     minutes = minutes_of(active_s)
-    pickups = len(pickup_times)
     cycles = cycles_done(preset, cycles_target, active_s)
     has_data = bool(readings or predictions or pickup_times)
+    has_dock = bool(pickup_times) or any(r.dock is not None for r in readings)
+    pickups = len(pickup_times) if has_dock else None
 
     if not has_data:
         return Summary(
             minutes=minutes,
-            pickups=0,
+            pickups=None,
             level=None,
             score=None,
             streak_s=None,
@@ -199,16 +215,19 @@ def summarize(
             data_source="none",
         )
 
+    level: str | None = None
+    score: int | None = None
     if predictions:
         probs = [proba_of(p) for p in predictions]
         mean = {c: statistics.fmean(pr[c] for pr in probs) for c in CLASSES}
         level = max(CLASSES, key=lambda c: mean[c])
         score = round(100 * (mean["LOW"] + 0.5 * mean["MODERATE"]))
-    else:
+    elif pickups is not None:
         per_min = pickups / minutes
         level = _level_from_rate(per_min, 0.25, 0.6)
         score = round(100 - per_min * 45)
-    score = max(0, min(100, score))
+    if score is not None:
+        score = max(0, min(100, score))
 
     temp_avg, temp_min, temp_max = _stats([r.temperature for r in readings])
     humidity = _stats([r.humidity for r in readings])[0]
@@ -219,15 +238,16 @@ def summarize(
     if temp_avg is None and humidity is None and light is None:
         report = NO_SENSOR_REPORT
     else:
-        report = report_text(recommendations(temperature=temp_avg, humidity=humidity, light=light, target=target))
+        recs = recommendations(temperature=temp_avg, humidity=humidity, light=light, target=target)
+        report = report_text(recs, missing_names(temperature=temp_avg, humidity=humidity, light=light))
 
-    pattern, heights = build_pattern(active_s, predictions, pickup_times)
+    pattern, heights = build_pattern(active_s, predictions, pickup_times if has_dock else None)
     return Summary(
         minutes=minutes,
         pickups=pickups,
         level=level,
         score=score,
-        streak_s=best_streak(pickup_times, active_s),
+        streak_s=best_streak(pickup_times, active_s) if has_dock else None,
         cycles_done=cycles,
         temp_avg=temp_avg,
         temp_min=temp_min,

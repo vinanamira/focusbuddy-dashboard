@@ -5,7 +5,16 @@ from __future__ import annotations
 import pytest
 
 from backend.core.settings import RoomTarget
-from backend.services.environment import env_status, fmt_num, light_label, recommendations, report_text, temp_label
+from backend.services.environment import (
+    env_status,
+    fmt_num,
+    join_names,
+    light_label,
+    missing_names,
+    recommendations,
+    report_text,
+    temp_label,
+)
 from backend.services.summary import (
     NO_DEVICE_REPORT,
     NO_SENSOR_REPORT,
@@ -114,6 +123,13 @@ class TestPattern:
         pattern, _ = build_pattern(180, [PredictionPoint(180, "HIGH")], [])
         assert pattern[-1] == "HIGH"
 
+    def test_without_dock_gaps_follow_nearest_prediction(self) -> None:
+        pattern, heights = build_pattern(180, [PredictionPoint(70, "HIGH"), PredictionPoint(130, "LOW")], None)
+        assert pattern == ["HIGH", "HIGH", "LOW"] and heights == [90, 90, 24]
+
+    def test_without_dock_and_model_is_empty(self) -> None:
+        assert build_pattern(600, [], None) == ([], [])
+
     def test_zero_length_session(self) -> None:
         pattern, heights = build_pattern(0, [PredictionPoint(0, "HIGH")], [0])
         assert len(pattern) == 3 and pattern[0] == "HIGH"
@@ -124,7 +140,7 @@ class TestSummarize:
     def test_no_device_data_is_honest(self) -> None:
         s = _summ(preset="25/5", cycles_target=4)
         assert s.data_source == "none"
-        assert s.level is None and s.score is None and s.streak_s is None
+        assert s.level is None and s.score is None and s.streak_s is None and s.pickups is None
         assert s.pattern == [] and s.report == NO_DEVICE_REPORT
         assert s.cycles_done == 1 and s.minutes == 10
 
@@ -150,6 +166,23 @@ class TestSummarize:
         high = _summ(readings=readings, pickup_times=list(range(1, 11)))  # 1 per menit
         assert (low.level, mod.level, high.level) == ("LOW", "MODERATE", "HIGH")
         assert low.score == 96 and high.score == 55
+
+    def test_sensor_without_dock_does_not_guess_focus(self) -> None:
+        # Firmware tanpa sensor dok: 0 kali diangkat bukan berarti fokus.
+        readings = [ReadingPoint(t, light=400, temperature=24, humidity=55, motion=0) for t in range(0, 600, 10)]
+        s = _summ(readings=readings)
+        assert s.data_source == "device"
+        assert (s.level, s.score, s.pickups, s.streak_s) == (None, None, None, None)
+        assert s.pattern == [] and s.light == 400
+
+    def test_dock_without_pickups_is_low(self) -> None:
+        s = _summ(readings=[ReadingPoint(t, dock=1) for t in range(0, 600, 10)])
+        assert (s.level, s.score, s.pickups, s.streak_s) == ("LOW", 100, 0, 600)
+
+    def test_predictions_without_dock(self) -> None:
+        s = _summ(readings=[ReadingPoint(0, light=400)], predictions=[PredictionPoint(10, "HIGH")])
+        assert s.level == "HIGH" and s.pickups is None and s.streak_s is None
+        assert set(s.pattern) == {"HIGH"}
 
     def test_score_is_clamped(self) -> None:
         s = _summ(active_s=60, readings=[ReadingPoint(0)], pickup_times=list(range(60)))
@@ -178,6 +211,18 @@ class TestSummarize:
     def test_report_when_room_is_fine(self) -> None:
         s = _summ(readings=[ReadingPoint(0, light=400, temperature=24, humidity=55)])
         assert s.report == "Kondisi ruang sudah sesuai pola fokus terbaikmu. Pertahankan."
+
+    def test_report_names_unread_sensors(self) -> None:
+        s = _summ(readings=[ReadingPoint(0, light=400)])
+        assert s.report == (
+            "Cahaya sudah sesuai target. Suhu dan kelembapan tidak terbaca selama sesi. "
+            "Cek sambungan sensornya di ESP32 DevKit."
+        )
+        s = _summ(readings=[ReadingPoint(0, light=2000)])
+        assert s.report == (
+            "Selama sesi, cahaya 2000 belum sesuai target. Redupkan lampu utama atau tutup tirai. "
+            "Suhu dan kelembapan tidak terbaca selama sesi."
+        )
 
     def test_report_when_only_model_data(self) -> None:
         assert _summ(predictions=[PredictionPoint(5, "LOW")]).report == NO_SENSOR_REPORT
@@ -210,6 +255,20 @@ class TestEnvironment:
         assert recs[0]["title"] == "Suhu 27,4 °C · target ~24 °C"
         assert "ventilasi" in recs[1]["advice"]
         assert env_status(recs) == "Perlu diatur"
+
+    def test_status_incomplete_when_a_sensor_is_missing(self) -> None:
+        missing = missing_names(temperature=None, humidity=None, light=400)
+        assert missing == ["suhu", "kelembapan"]
+        assert env_status([], missing) == "Belum lengkap"
+        recs = recommendations(temperature=None, humidity=None, light=2000, target=TARGET)
+        assert env_status(recs, missing) == "Perlu diatur"
+
+    @pytest.mark.parametrize(
+        ("names", "text"),
+        [(["suhu"], "suhu"), (["suhu", "cahaya"], "suhu dan cahaya"), (["a", "b", "c"], "a, b, dan c")],
+    )
+    def test_join_names(self, names: list[str], text: str) -> None:
+        assert join_names(names) == text
 
     def test_dry_air_advice(self) -> None:
         (rec,) = recommendations(temperature=None, humidity=30, light=None, target=TARGET)

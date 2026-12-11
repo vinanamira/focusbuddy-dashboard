@@ -13,7 +13,7 @@ from focusbuddy.config import TOPIC_PREDICTION, TOPIC_SENSOR, TOPIC_VISION, WIND
 
 from ..core.clock import from_timestamp
 from ..core.settings import RoomTarget
-from ..services.environment import env_status, light_label, recommendations
+from ..services.environment import env_status, light_label, missing_names, recommendations
 from .contract import PredictionMessage, SensorMessage, VisionMessage
 
 VISION_WINDOW_S = 3.0  # HP dianggap terlihat kalau mayoritas frame 3 detik terakhir phone_visible
@@ -171,6 +171,12 @@ class LiveState:
     def online(self, now: float) -> bool:
         return self._device(TOPIC_SENSOR, now)["state"] == "ok"
 
+    def sensor_now(self, now: float | None) -> dict[str, Any] | None:
+        """Bacaan sensor terakhir, atau None kalau ESP32 DevKit sudah dianggap terputus (bukan lagi "saat ini")."""
+        if self.sensor is None or (now is not None and self._device(TOPIC_SENSOR, now)["state"] == "down"):
+            return None
+        return dict(self.sensor)
+
     def ingest_stats(self) -> dict[str, Any]:
         return {
             "received": self.received,
@@ -180,23 +186,24 @@ class LiveState:
             "last_error_at": from_timestamp(self.last_error_at),
         }
 
-    def env(self, target: RoomTarget) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
-        """Kondisi ruang saat ini (bentuk FB.data.env) dan rekomendasi ruang."""
-        if self.sensor is None:
+    def env(self, target: RoomTarget, now: float | None = None) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
+        """Kondisi ruang saat ini (bentuk FB.data.env) dan rekomendasi ruang. Kosong kalau sensor terputus."""
+        sensor = self.sensor_now(now)
+        if sensor is None:
             return None, []
-        temp, hum, light = self.sensor["temperature"], self.sensor["humidity"], self.sensor["light"]
+        temp, hum, light = sensor["temperature"], sensor["humidity"], sensor["light"]
         recs = recommendations(temperature=temp, humidity=hum, light=light, target=target)
         env = {
             "temp": temp,
             "humidity": hum,
             "light": light,
             "light_label": light_label(light) if light is not None else None,
-            "status": env_status(recs),
+            "status": env_status(recs, missing_names(temperature=temp, humidity=hum, light=light)),
         }
         return env, [dict(r) for r in recs]
 
     def snapshot(self, now: float, target: RoomTarget) -> dict[str, Any]:
-        env, recs = self.env(target)
+        env, recs = self.env(target, now)
         prediction = None
         if self.prediction is not None:
             prediction = {**self.prediction, "received_at": from_timestamp(self.prediction["received_at"])}
@@ -208,7 +215,7 @@ class LiveState:
             "timer_state": self.timer_state,
             "elapsed_s": self.elapsed_s,
             "duration_s": self.duration_s,
-            "sensor": dict(self.sensor) if self.sensor else None,
+            "sensor": self.sensor_now(now),
             "dock": self.dock,
             "phone_visible": self.phone_visible(now),
             "vision": dict(self.vision_last) if self.vision_last else None,

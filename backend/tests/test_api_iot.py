@@ -173,6 +173,7 @@ class TestDashboard:
         _post(client, "sensor", sensor())
         clock.advance(20 * 60)
         client.post(f"/api/sessions/{sid}/end", headers=auth)
+        _post(client, "sensor", sensor())  # kondisi ruang "saat ini" hanya dari sensor yang masih terhubung
 
         d = client.get("/api/dashboard", headers=auth).json()
         assert set(d) == {
@@ -201,7 +202,7 @@ class TestDashboard:
             "title",
             "text",
         }
-        assert d["summary"]["today"]["avgScore"] == 100  # sensor ada, tanpa prediksi dan tanpa HP diangkat
+        assert d["summary"]["today"]["avgScore"] == 100  # status dok ada, tanpa prediksi dan tanpa HP diangkat
         assert d["summary"]["today"]["sessions"] == 1 and d["summary"]["today"]["focusMin"] == 20
         assert len(d["trend7"]) == 7 and d["trend7"][-1] == {
             "d": "Jum",
@@ -271,3 +272,44 @@ class TestProgress:
         assert_error(client.get(f"/api/sessions/{sid}/progress", headers=b), 404, "session_not_found")
         assert_error(client.get("/api/sessions/xyz/progress", headers=a), 422, "validation_error")
         assert_error(client.get(f"/api/sessions/{sid}/progress"), 401, "not_authenticated")
+
+
+class TestSensorOnlyFirmware:
+    """Firmware tim saat ini (lewat services/mqtt_relay.py): LDR, DHT, PIR saja, tanpa status dok dan kamera."""
+
+    def _only_sensor(self, **over: Any) -> dict[str, Any]:
+        msg = sensor(**over)
+        del msg["dock"]
+        return msg
+
+    def test_summary_does_not_invent_focus(self, client: TestClient, auth: dict[str, str], clock: FakeClock) -> None:
+        sid = start_session(client, auth)["id"]
+        for _ in range(5):
+            clock.advance(1)
+            _post(client, "sensor", self._only_sensor(temperature=None, humidity=None, light=400))
+        clock.advance(60)
+        out = client.post(f"/api/sessions/{sid}/end", headers=auth).json()
+        assert out["dataSource"] == "device"
+        assert out["pickups"] is None and out["level"] is None and out["score"] is None and out["streak"] is None
+        assert out["pattern"] == [] and out["light"] == 400
+        assert out["report"] == (
+            "Cahaya sudah sesuai target. Suhu dan kelembapan tidak terbaca selama sesi. "
+            "Cek sambungan sensornya di ESP32 DevKit."
+        )
+        assert out["events"][-1][1] == "Sesi selesai · ringkasan tersimpan"
+
+    def test_room_status_incomplete_when_dht_fails(self, client: TestClient, auth: dict[str, str]) -> None:
+        _post(client, "sensor", self._only_sensor(temperature=None, humidity=None, light=400))
+        env = client.get("/api/dashboard", headers=auth).json()["env"]
+        assert env["status"] == "Belum lengkap" and env["temp"] is None
+
+    def test_stale_reading_is_not_shown_as_now(
+        self, client: TestClient, auth: dict[str, str], clock: FakeClock
+    ) -> None:
+        _post(client, "sensor", self._only_sensor())
+        clock.advance(12)  # batas "Terlambat": 4 x 3 detik
+        assert client.get("/api/dashboard", headers=auth).json()["env"] is not None
+        clock.advance(1)
+        assert client.get("/api/dashboard", headers=auth).json()["env"] is None
+        live = client.get("/api/live", headers=auth).json()
+        assert live["sensor"] is None and live["env"] is None and live["recommendations"] == []

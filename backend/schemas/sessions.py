@@ -66,7 +66,9 @@ class SessionOut(ApiModel):
     cycles: int | None = Field(description="Putaran Pomodoro yang dijalani.")
     cycles_target: int | None
     minutes: int
-    pickups: int = Field(description="Berapa kali HP diangkat dari dok.")
+    pickups: int | None = Field(
+        description="Berapa kali HP diangkat dari dok. Kosong kalau alat tidak mengirim status dok."
+    )
     level: Level | None = Field(description="Kosong kalau alat tidak mengirim data selama sesi.")
     score: int | None
     location: str

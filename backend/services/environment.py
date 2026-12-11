@@ -6,6 +6,7 @@ supaya teks di web dan backend tidak berbeda.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TypedDict
 
 from ..core.settings import RoomTarget
@@ -74,14 +75,36 @@ def recommendations(
     return out
 
 
-def env_status(recs: list[Rec]) -> str:
-    return "Perlu diatur" if recs else "Nyaman"
+def missing_names(*, temperature: float | None, humidity: float | None, light: float | None) -> list[str]:
+    """Nama sensor ruang yang nilainya kosong (mis. DHT11 gagal baca), urutannya sama dengan rekomendasi."""
+    values = (("suhu", temperature), ("kelembapan", humidity), ("cahaya", light))
+    return [name for name, value in values if value is None]
 
 
-def report_text(recs: list[Rec]) -> str:
-    """Laporan lingkungan satu sesi, sama dengan summarize() di sesi.js."""
+def join_names(names: Sequence[str]) -> str:
+    """["suhu", "kelembapan", "cahaya"] -> "suhu, kelembapan, dan cahaya" (sama dengan joinNames di sesi.js)."""
+    if len(names) <= 2:
+        return " dan ".join(names)
+    return f"{', '.join(names[:-1])}, dan {names[-1]}"
+
+
+def env_status(recs: list[Rec], missing: Sequence[str] = ()) -> str:
+    """Nyaman hanya kalau ketiga sensor terbaca dan tidak ada yang perlu diatur."""
+    if recs:
+        return "Perlu diatur"
+    return "Belum lengkap" if missing else "Nyaman"
+
+
+def report_text(recs: list[Rec], missing: Sequence[str] = ()) -> str:
+    """Laporan lingkungan satu sesi. Sensor yang tidak terbaca disebut, bukan dianggap sesuai target."""
+    gone = f"{join_names(missing).capitalize()} tidak terbaca selama sesi." if missing else ""
     if not recs:
-        return "Kondisi ruang sudah sesuai pola fokus terbaikmu. Pertahankan."
+        if not missing:
+            return "Kondisi ruang sudah sesuai pola fokus terbaikmu. Pertahankan."
+        present = [n for n in ("suhu", "kelembapan", "cahaya") if n not in missing]
+        fix = "Cek sambungan sensornya di ESP32 DevKit."
+        return f"{join_names(present).capitalize()} sudah sesuai target. {gone} {fix}"
     parts = [r["title"].split(" · ")[0] for r in recs]
     parts = [p[0].lower() + p[1:] for p in parts]
-    return f"Selama sesi, {', '.join(parts)} belum sesuai target. {recs[0]['advice']}"
+    text = f"Selama sesi, {', '.join(parts)} belum sesuai target. {recs[0]['advice']}"
+    return f"{text} {gone}" if gone else text
