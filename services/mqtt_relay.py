@@ -3,10 +3,11 @@
 Firmware ESP32 DevKit saat ini publish ke broker.emqx.io, topik focusbuddy/stage3/icha/sensors, ±1 kali per detik:
     {"device": "ESP32", "timestamp_ms": 10000, "session_active": true,
      "light_raw": 820, "temperature": 27.5, "humidity": 65, "motion": 0}
-Status sesi dikirim alat ke topik focusbuddy/stage3/icha/session setiap kali berubah (QoS 1, retained):
+Status sesi dikirim alat ke topik focusbuddy/stage3/icha/issession setiap kali berubah (QoS 1, retained):
     {"state": "start"}   kamera melihat pengguna duduk belajar
     {"state": "pause"}   kamera tidak melihat pengguna
     {"state": "stop"}    sesi selesai
+    true / false         juga diterima (sesi aktif / selesai), termasuk {"issession": true}; bentuk ini tanpa jeda
 Relay ini mengubahnya ke format focusbuddy/sensor di README (status sesi jadi timer_state) lalu mengirimnya ke broker
 lokal, jadi backend, inference service, dan dashboard Streamlit tidak perlu diubah.
 Arahnya satu: dari EMQX ke lokal saja.
@@ -40,7 +41,9 @@ STATES = {
     "start": "running", "started": "running", "running": "running", "resume": "running",
     "pause": "paused", "paused": "paused",
     "stop": "idle", "stopped": "idle", "end": "idle",
+    "true": "running", "false": "idle",
 }
+SESSION_KEYS = ("state", "status", "issession", "isSession", "is_session", "session")
 
 
 def _number(value: object) -> float | int | None:
@@ -57,11 +60,15 @@ def _bit(value: object) -> int | None:
 
 
 def parse_state(payload: object) -> str:
-    """{"state": "start"} atau teks "start" -> timer_state. Galat menyebut nilai yang diterima."""
-    raw = payload.get("state") if isinstance(payload, dict) else payload
+    """{"state": "start"}, teks "start", atau true/false -> timer_state. Galat menyebut nilai yang diterima."""
+    raw = payload
+    if isinstance(payload, dict):
+        raw = next((payload[k] for k in SESSION_KEYS if k in payload), None)
+    if isinstance(raw, bool) or (isinstance(raw, int) and raw in (0, 1)):
+        return "running" if raw else "idle"
     state = STATES.get(str(raw).strip().lower()) if isinstance(raw, str) else None
     if state is None:
-        raise ValueError(f'status sesi "{raw}" tidak dikenal, pakai "start", "pause", atau "stop"')
+        raise ValueError(f'status sesi "{raw}" tidak dikenal, pakai "start", "pause", "stop", atau true/false')
     return state
 
 
