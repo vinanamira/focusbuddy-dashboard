@@ -5,7 +5,7 @@ Asisten meja belajar untuk pelajar, dengan maskot **Buddy**, untuk Final Project
 - **Dashboard Streamlit** (`app.py`): dashboard lama yang saat ini ter-deploy. Sudah membaca data simulasi CSV dan MQTT asli.
 - **Dashboard web** (`web/`): HTML + CSS + JS biasa, tanpa build. Tampilan sesuai desain Figma tim, desktop dan HP, mode terang/gelap. Datanya dari `backend/`.
 - **Backend** (`backend/`): FastAPI + SQLite. Akun, sesi, riwayat, dan data alat langsung dari MQTT. Jalan di Docker bersama broker Mosquitto.
-- **Jalur IoT** (Python): ESP32 kirim data lewat MQTT, inference service menebak tingkat distraksi. OLED, LED, dan buzzer diatur jadwal di ESP32 sendiri (buzzer berbunyi saat waktu Pomodoro habis).
+- **Jalur IoT** (Python): ESP32 kirim data lewat MQTT (diteruskan relay dari EMQX), backend menebak tingkat fokus dengan model tim ML. OLED, LED, dan buzzer diatur jadwal di ESP32 sendiri.
 
 > **Web wajib ditemani backend.** Tanpa backend yang jalan, halaman aplikasi menampilkan pesan cara menyalakannya. Data contoh dan simulasi lama sudah dihapus.
 
@@ -119,11 +119,23 @@ lalu jalankan `mosquitto -c mosquitto.conf -v`. Izinkan port 1883 di Windows Fir
 
 Alternatif tanpa installer: `pip install amqtt` lalu jalankan `amqtt`.
 
-### 2. Inference service
-```bat
-python services\inference_service.py
-```
-Service ini jalan terpisah dari dashboard, jadi tebakan tetap jalan walaupun dashboard ditutup.
+### 2. Model fokus (di backend)
+Model tim ML (notebook "FocusBuddy AI — Sensor-Based Focus Classification") dijalankan langsung oleh backend,
+jadi tidak ada service tambahan yang perlu dinyalakan di server.
+
+1. Taruh file hasil notebook, `focusbuddy_focus_classifier.joblib`, di folder `models/`.
+2. Nyalakan ulang backend: `docker compose restart backend` (folder `models/` dipasang ke container, tanpa build ulang).
+3. Cek https://focusbuddy.my.id/api/health atau http://localhost:8000/api/health: `modelReady` harus `true`.
+
+- Input per bacaan sensor: `temperature`, `humidity`, `light_raw`, `motion`, ditambah `temp_humidity_interaction`,
+  `light_ratio`, `motion_active` (sama dengan notebook, lihat `FOCUS_FEATURES` di `focusbuddy/config.py`).
+- Tiap 10 detik backend mengirim rata-rata peluangnya sebagai satu tebakan `LOW` / `MODERATE` / `HIGH`.
+- **Kelas = tingkat fokus: `HIGH` = fokus tinggi (hijau), `LOW` = fokus rendah (merah).** Skor fokus sesi =
+  peluang `HIGH` + separuh peluang `MODERATE`.
+- File joblib hanya pasti terbaca di versi scikit-learn yang sama dengan saat dilatih di Colab (`sklearn.__version__`).
+  Kalau gagal dimuat, alasannya tertulis di `modelError` pada `/api/live`.
+- Model ini dilatih dari data sintetis satu sesi (catatan di notebooknya), jadi tebakannya belum mewakili orang dan sesi nyata.
+- `services/inference_service.py` (model lama berbasis kamera) jangan dinyalakan bersamaan, supaya tebakannya tidak dobel.
 
 ### 3. Dashboard
 Dengan Docker, backend sudah berlangganan broker. Buka http://localhost:8000/sesi.html: kamera, sensor, dan tingkat distraksi tampil langsung. Data tersimpan ke Riwayat selama ada sesi yang dimulai dari halaman Mulai Sesi.
