@@ -1,8 +1,7 @@
 # FocusBuddy di Docker: backend (API + dashboard web) dan broker MQTT.
 #
-#   docker compose up -d --build                  buka http://localhost:8000
+#   docker compose up -d --build                  buka http://localhost:8000 (termasuk relay dari ESP32 tim di EMQX)
 #   docker compose --profile simulasi up -d       ditambah alat pura-pura (tanpa ESP32)
-#   docker compose --profile alat up -d           ditambah relay dari ESP32 tim (broker publik EMQX)
 #   docker compose logs -f backend                lihat log
 #   docker compose down                           matikan (data tetap ada di volume backend-data)
 #
@@ -56,10 +55,9 @@ services:
       disable: true  # bukan server, jadi cek /api/health dari Dockerfile tidak berlaku
     restart: on-failure
 
-  # Teruskan data ESP32 tim dari broker publik EMQX ke mosquitto (services/mqtt_relay.py). Hanya jalan dengan --profile alat.
-  # Jangan nyalakan bersamaan dengan simulator: keduanya mengirim ke focusbuddy/sensor.
+  # Teruskan data ESP32 tim dari broker publik EMQX ke mosquitto (services/mqtt_relay.py). Selalu jalan, termasuk di
+  # server: tanpa relay, backend tidak pernah menerima data alat. Jangan nyalakan simulator bersamaan dengannya.
   relay:
-    profiles: ["alat"]
     build:
       context: .
       dockerfile: backend/Dockerfile

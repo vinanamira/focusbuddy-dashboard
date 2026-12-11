@@ -13,7 +13,7 @@ lokal, jadi backend, inference service, dan dashboard Streamlit tidak perlu diub
 Arahnya satu: dari EMQX ke lokal saja.
 
     python services/mqtt_relay.py                        # broker lokal di localhost:1883
-    python services/mqtt_relay.py --to-broker mosquitto  # di Docker (docker compose --profile alat up -d)
+    python services/mqtt_relay.py --to-broker mosquitto  # di Docker (sudah jalan lewat docker compose up -d)
 
 Broker publik tidak berpassword: siapa pun bisa membaca atau mengirim ke topik itu. Cukup untuk prototipe.
 """

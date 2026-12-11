@@ -14,7 +14,7 @@ app.py                        dashboard Streamlit yang ter-deploy (streamlit run
 .streamlit/config.toml        tema Streamlit: warna, font lokal (static/fonts/)
 focusbuddy/theme.py, ui.py    CSS dan potongan HTML untuk dashboard Streamlit
 focusbuddy/mascot.py          maskot Buddy untuk dashboard Streamlit
-docker-compose.yml            backend + broker Mosquitto (+ alat pura-pura dengan --profile simulasi, relay ESP32 dengan --profile alat)
+docker-compose.yml            backend + broker Mosquitto + relay ESP32 dari EMQX (+ alat pura-pura dengan --profile simulasi)
 docker/mosquitto.conf         listener broker untuk ESP32
 web/                          dashboard web baru (dibuka lewat backend: http://localhost:8000/)
   index.html                  landing
@@ -60,7 +60,7 @@ Lalu buka http://localhost:8000/ dan daftar akun. Yang jalan:
 | `backend` | 8000 | API (`/api`, dokumentasi di `/docs`) sekaligus menyajikan `web/` |
 | `mosquitto` | 1883 | broker MQTT untuk ESP32 dan inference service |
 
-- Alat tim sudah menyala? `docker compose --profile alat up -d` menambah relay yang meneruskan data ESP32 dari broker publik EMQX (lihat [Alat tim lewat broker EMQX](#alat-tim-lewat-broker-emqx)).
+- `docker compose up -d` sudah termasuk relay yang meneruskan data ESP32 tim dari broker publik EMQX (lihat [Alat tim lewat broker EMQX](#alat-tim-lewat-broker-emqx)).
 - Belum punya alat? `docker compose --profile simulasi up -d` menambah container yang pura-pura jadi ESP32 (`tools/mqtt_fake_publisher.py`). Simulasi berhenti sendiri setelah 25 menit. Jangan nyalakan bersamaan dengan relay.
 - Edit di `web/` langsung terlihat setelah muat ulang browser. Edit di `backend/` perlu `docker compose up -d --build`.
 - Akun dan riwayat tersimpan di volume `backend-data`, jadi tetap ada setelah `docker compose down`.
@@ -136,7 +136,7 @@ Backend, inference service, dan dashboard Streamlit tidak perlu diubah.
 
 ```bat
 docker compose stop simulator                :: kalau simulasi sedang jalan
-docker compose --profile alat up -d --build
+docker compose up -d --build
 docker compose logs -f relay                 :: tiap menit: jumlah pesan yang diteruskan
 ```
 
