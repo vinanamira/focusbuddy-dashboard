@@ -7,6 +7,7 @@ Gagal simpan ke database tidak menghentikan status langsung: galatnya dicatat di
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -16,12 +17,15 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from focusbuddy.config import CLASSES, WINDOW_S
+
 from ..core.clock import utcnow
 from ..core.errors import ApiError
 from ..core.settings import RoomTarget
 from ..db.models import Prediction, SensorReading, SessionEvent, StudySession
 from ..services import devices, sessions
 from .contract import ContractError, Message, PredictionMessage, SensorMessage, VisionMessage, parse_message
+from .focus_model import FocusModel, features
 from .hub import LiveHub
 from .live import LiveState
 
@@ -46,12 +50,17 @@ class Ingestor:
         sessionmaker: async_sessionmaker[AsyncSession],
         clock: Callable[[], datetime] = utcnow,
         target: RoomTarget | None = None,
+        focus: FocusModel | None = None,
     ) -> None:
         self.live = live
         self.hub = hub
         self.sessionmaker = sessionmaker
         self.clock = clock
         self.target = target or RoomTarget()
+        self.focus = focus
+        self._window: list[dict] = []  # fitur bacaan sensor yang belum ditebak model
+        self._window_start: float | None = None
+        self._window_last: float | None = None
 
     def reject(self, topic: str, reason: str, now: datetime | None = None) -> None:
         now = now or self.clock()
@@ -103,6 +112,7 @@ class Ingestor:
                 },
                 at=now,
             )
+            await self._predict_focus(msg, now)
             return result
 
         self.live.apply_prediction(msg, ts)
@@ -122,6 +132,37 @@ class Ingestor:
             at=now,
         )
         return result
+
+    async def _predict_focus(self, msg: SensorMessage, now: datetime) -> None:
+        """Model fokus di backend: kumpulkan bacaan selama WINDOW_S detik, lalu kirim rata-rata peluangnya."""
+        if self.focus is None or not self.focus.ready:
+            return
+        if msg.light is None and msg.temperature is None and msg.humidity is None:
+            return
+        ts = now.timestamp()
+        if self._window_last is not None and ts - self._window_last > 2 * WINDOW_S:
+            self._window, self._window_start = [], None  # alat sempat berhenti: jangan campur bacaan lama
+        self._window_last = ts
+        if self._window_start is None:
+            self._window_start = ts
+        self._window.append(features(msg.light, msg.temperature, msg.humidity, msg.motion))
+        if ts - self._window_start < WINDOW_S:
+            return
+        rows, self._window, self._window_start = self._window, [], None
+        try:
+            proba = await asyncio.to_thread(self.focus.mean_proba, rows)
+        except Exception:
+            log.exception("Model fokus gagal menebak")
+            return
+        pred = PredictionMessage.model_validate(
+            {
+                "session_id": msg.session_id,
+                "window_start_s": float(msg.elapsed_s or 0),
+                "label": max(CLASSES, key=lambda c: proba[c]),
+                "proba": proba,
+            }
+        )
+        await self.handle(pred, now)
 
     async def _follow_device(self, state: str, now: datetime) -> None:
         """Sesi mengikuti alat: kamera memulai (running), menjeda (paused), dan alat mengakhiri (idle/completed) sesi.
@@ -204,7 +245,7 @@ class Ingestor:
         if change == "pickup":
             events.append(sessions.new_event(s, kind="pickup", text=sessions.PICKUP_TEXT, level="MODERATE", now=now))
         elif change == "return":
-            events.append(sessions.new_event(s, kind="return", text=sessions.RETURN_TEXT, level="LOW", now=now))
+            events.append(sessions.new_event(s, kind="return", text=sessions.RETURN_TEXT, level="HIGH", now=now))
         db.add_all(events)
         return events
 

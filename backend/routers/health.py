@@ -23,6 +23,7 @@ class HealthOut(ApiModel):
     database: Literal["ok", "error"]
     mqtt_enabled: bool
     broker_connected: bool
+    model_ready: bool
     time: str
 
 
@@ -48,6 +49,7 @@ async def health(request: Request) -> JSONResponse:
         database=database,
         mqtt_enabled=live.mqtt_enabled,
         broker_connected=live.broker_connected,
+        model_ready=live.model_ready,
         time=iso_utc(app.state.clock()),
     )
     return JSONResponse(body.model_dump(mode="json"), status_code=200 if database == "ok" else 503)

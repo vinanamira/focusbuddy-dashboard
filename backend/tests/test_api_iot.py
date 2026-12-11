@@ -127,11 +127,11 @@ class TestSessionFlow:
             "Sesi Pomodoro dimulai",
             "HP diangkat dari tempatnya",
             "HP kembali ke tempatnya",
-            "Distraksi naik ke tinggi",
+            "Fokus naik ke tinggi",
         ]
         assert texts[-1].startswith("Sesi selesai · fokus terpanjang ")
         levels = {e[1]: e[2] for e in out["events"]}
-        assert levels["HP diangkat dari tempatnya"] == "MODERATE" and levels["Distraksi naik ke tinggi"] == "HIGH"
+        assert levels["HP diangkat dari tempatnya"] == "MODERATE" and levels["Fokus naik ke tinggi"] == "HIGH"
 
     def test_data_goes_to_latest_running_session(self, client: TestClient, register: Any, clock: FakeClock) -> None:
         a = register("a@contoh.com")
@@ -208,7 +208,7 @@ class TestDashboard:
             "d": "Jum",
             "date": "2026-12-11",
             "min": 20,
-            "level": "LOW",
+            "level": "HIGH",  # status dok ada, HP tidak pernah diangkat: fokus tinggi
         }
         assert d["env"] == {
             "temp": 28.4,

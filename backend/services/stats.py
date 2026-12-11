@@ -98,7 +98,7 @@ def range_summary(sessions: Sequence[DoneSession], key: str, today: date) -> dic
         # Judul netral: jumlah sesi saja tidak cukup untuk menilai fokus membaik.
         title = {"today": "Belajarmu hari ini", "week": "Belajarmu 7 hari terakhir", "all": "Belajarmu sejak awal"}[key]
         level = mean_level(cur)
-        tail = f" dengan rata-rata distraksi {CLASS_NAME[level].lower()}." if level else "."
+        tail = f" dengan rata-rata fokus {CLASS_NAME[level].lower()}." if level else "."
         text = f"{_LEAD[key]} {n} sesi belajar{tail}"
     return {
         "sessions": n,

@@ -54,6 +54,8 @@ class LiveState:
         self.broker = broker
         self.broker_connected = False
         self.broker_error: str | None = None
+        self.model_ready = False  # model fokus di backend terpasang (lihat iot/focus_model.py)
+        self.model_error: str | None = None
         self.stats = {topic: TopicStats() for topic in DEVICES}
         self.received = 0
         self.invalid = 0
@@ -221,6 +223,8 @@ class LiveState:
             "vision": dict(self.vision_last) if self.vision_last else None,
             "prediction": prediction,
             "devices": self.devices(now),
+            "model_ready": self.model_ready,
+            "model_error": self.model_error,
             "env": env,
             "recommendations": recs,
             "stats": self.ingest_stats(),

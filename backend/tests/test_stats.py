@@ -56,7 +56,7 @@ class TestRangeSummary:
         assert out["sessions"] == 2 and out["focus_min"] == 65 and out["avg_min"] == 32
         assert out["avg_score"] == 90
         assert out["delta"] == "+1 dari kemarin"
-        assert out["text"] == "Hari ini kamu menyelesaikan 2 sesi belajar dengan rata-rata distraksi sedang."
+        assert out["text"] == "Hari ini kamu menyelesaikan 2 sesi belajar dengan rata-rata fokus sedang."
         assert out["streak"] == 2
 
     def test_negative_delta(self) -> None:

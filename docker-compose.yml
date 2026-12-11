@@ -28,6 +28,7 @@ services:
     volumes:
       - backend-data:/app/backend/data
       - ./web:/app/web:ro  # edit web/ langsung terlihat tanpa build ulang (kode backend tetap perlu --build)
+      - ./models:/app/models:ro  # file model fokus (focusbuddy_focus_classifier.joblib); ganti model cukup restart
     depends_on:
       - mosquitto
     restart: unless-stopped

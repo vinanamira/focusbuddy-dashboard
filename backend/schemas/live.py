@@ -75,6 +75,8 @@ class LiveSnapshot(ApiModel):
     vision: VisionNow | None  # frame kamera terakhir
     prediction: PredictionNow | None
     devices: list[DeviceStatus]
+    model_ready: bool  # model fokus terpasang di backend
+    model_error: str | None  # kenapa model belum terpasang, untuk pemegang server
     env: EnvNow | None
     recommendations: list[Recommendation]
     stats: IngestStats

@@ -42,6 +42,7 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         "serve_web": False,
         "login_max_attempts": 3,
         "login_window_s": 60,
+        "model_enabled": False,  # tes model fokus memasang modelnya sendiri
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)

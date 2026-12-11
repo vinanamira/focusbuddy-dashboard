@@ -1,10 +1,10 @@
 """Ringkasan satu sesi dari data alat yang tersimpan. Fungsi murni (tanpa database) supaya mudah dites.
 
 Aturan:
-- Tingkat distraksi dan skor diambil dari prediksi model (rata-rata peluang tiap kelas),
-  bukan dari if-else nilai sensor.
+- Kelas = tingkat FOKUS (model tim, HIGH = fokus tinggi). Tingkat dan skor diambil dari prediksi model
+  (rata-rata peluang tiap kelas), bukan dari if-else nilai sensor.
 - Kalau model belum mengirim prediksi tapi alat mengirim status dok HP, dipakai cadangan dari frekuensi
-  HP diangkat (ambangnya sama dengan simulasi di web/assets/js/pages/sesi.js).
+  HP diangkat: makin jarang diangkat, makin tinggi fokusnya.
 - Tanpa prediksi dan tanpa status dok (mis. firmware yang hanya mengirim LDR, DHT, PIR), tingkat, skor,
   HP diangkat, dan fokus terpanjang dibiarkan kosong (None): 0 kali diangkat belum tentu berarti fokus.
 - Tanpa data alat sama sekali, semuanya kosong: lebih jujur daripada menebak.
@@ -27,7 +27,7 @@ MIN_BARS = 3
 BAR_LOW, BAR_HIGH = 24, 90  # tinggi batang grafik pola (persen), sama dengan data contoh di web
 
 NO_DEVICE_REPORT = (
-    "Alat tidak mengirim data selama sesi ini, jadi distraksi dan kondisi ruang tidak bisa dihitung. "
+    "Alat tidak mengirim data selama sesi ini, jadi fokus dan kondisi ruang tidak bisa dihitung. "
     "Pastikan alat menyala dan tersambung ke Wi-Fi yang ada internetnya sebelum mulai sesi."
 )
 NO_SENSOR_REPORT = (
@@ -87,11 +87,12 @@ def level_from_mean(mean: float) -> str:
 
 
 def _level_from_rate(per_min: float, low: float, high: float) -> str:
+    """Frekuensi HP diangkat -> tingkat fokus: jarang diangkat = fokus tinggi."""
     if per_min < low:
-        return "LOW"
+        return "HIGH"
     if per_min < high:
         return "MODERATE"
-    return "HIGH"
+    return "LOW"
 
 
 def proba_of(p: PredictionPoint) -> dict[str, float]:
@@ -160,7 +161,7 @@ def build_pattern(
             bars.append((level_from_mean(mean), round(BAR_LOW + (mean - 1) / 2 * (BAR_HIGH - BAR_LOW))))
         elif pickup_times is not None:
             rate = lifts[i] / max(size / 60, 1)
-            bars.append((_level_from_rate(rate, 0.4, 1.0), min(BAR_HIGH, round(BAR_LOW + rate * 40))))
+            bars.append((_level_from_rate(rate, 0.4, 1.0), max(BAR_LOW, round(BAR_HIGH - rate * 40))))
         else:
             bars.append(None)
     # Batang kosong (hanya tanpa status dok) ikut batang sebelumnya; yang paling awal ikut batang pertama yang terisi.
@@ -221,7 +222,7 @@ def summarize(
         probs = [proba_of(p) for p in predictions]
         mean = {c: statistics.fmean(pr[c] for pr in probs) for c in CLASSES}
         level = max(CLASSES, key=lambda c: mean[c])
-        score = round(100 * (mean["LOW"] + 0.5 * mean["MODERATE"]))
+        score = round(100 * (mean["HIGH"] + 0.5 * mean["MODERATE"]))
     elif pickups is not None:
         per_min = pickups / minutes
         level = _level_from_rate(per_min, 0.25, 0.6)

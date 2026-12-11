@@ -10,3 +10,7 @@ aiosqlite>=0.20
 pyjwt>=2.10
 paho-mqtt>=2.0
 tzdata>=2024.1  # data zona waktu (Asia/Jakarta) untuk Windows
+# Model fokus tim ML (file .joblib). Versi scikit-learn sebaiknya sama dengan di Colab saat model dilatih.
+scikit-learn>=1.5
+pandas>=2.2
+joblib>=1.4

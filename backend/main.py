@@ -27,6 +27,7 @@ from .core.ratelimit import LoginLimiter
 from .core.security import load_or_create_secret
 from .core.settings import WEB_DIR, Settings, get_settings
 from .db.engine import init_db, make_engine, make_sessionmaker
+from .iot.focus_model import FocusModel
 from .iot.hub import LiveHub
 from .iot.ingest import Ingestor
 from .iot.live import LiveState
@@ -59,7 +60,12 @@ def create_app(
         sessionmaker = make_sessionmaker(engine)
         live_state = LiveState(mqtt_enabled=settings.mqtt_enabled, broker=f"{settings.mqtt_host}:{settings.mqtt_port}")
         hub = LiveHub()
-        ingestor = Ingestor(live=live_state, hub=hub, sessionmaker=sessionmaker, clock=clock, target=settings.target)
+        focus = FocusModel(settings.model_path) if settings.model_enabled else None
+        live_state.model_ready = bool(focus and focus.ready)
+        live_state.model_error = focus.error if focus else "Model fokus dimatikan (FB_MODEL_ENABLED=false)."
+        ingestor = Ingestor(
+            live=live_state, hub=hub, sessionmaker=sessionmaker, clock=clock, target=settings.target, focus=focus
+        )
         app.state.engine = engine
         app.state.sessionmaker = sessionmaker
         app.state.live = live_state

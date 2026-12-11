@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-from focusbuddy.config import DEFAULT_BROKER, DEFAULT_PORT
+from focusbuddy.config import DEFAULT_BROKER, DEFAULT_PORT, FOCUS_MODEL_FILE
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
@@ -87,6 +87,9 @@ class Settings(BaseSettings):
     device_key: SecretStr = SecretStr("")
     device_name: str = Field("FocusBuddy Desk", min_length=1, max_length=60)
     device_firmware: str = Field("", max_length=30)
+    # Model fokus tim ML, dijalankan di backend (lihat iot/focus_model.py). Tanpa file, backend jalan tanpa tebakan.
+    model_enabled: bool = True
+    model_path: Path = REPO_DIR / "models" / FOCUS_MODEL_FILE
 
     target: RoomTarget = RoomTarget()
 

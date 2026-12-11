@@ -46,7 +46,7 @@ def elapsed(s: StudySession, now: datetime) -> float:
 
 def level_change_text(label: str, prev: str) -> str:
     arah = "naik" if CLASSES.index(label) > CLASSES.index(prev) else "turun"
-    return f"Distraksi {arah} ke {CLASS_NAME[label].lower()}"
+    return f"Fokus {arah} ke {CLASS_NAME[label].lower()}"
 
 
 def new_event(s: StudySession, *, kind: str, text: str, level: str, now: datetime) -> SessionEvent:

@@ -10,6 +10,8 @@ from __future__ import annotations
 WINDOW_S = 10  # panjang satu window (detik). Ubah di sini saja kalau tim pakai 5 s.
 
 # --- Kelas prediksi -----------------------------------------------------------
+# Web dan backend: kelas = tingkat FOKUS dari model tim (focus_label, HIGH = fokus tinggi = baik).
+# Dashboard Streamlit lama (app.py) masih membacanya sebagai tingkat distraksi.
 CLASSES = ["LOW", "MODERATE", "HIGH"]
 LEVEL = {"LOW": 1, "MODERATE": 2, "HIGH": 3}
 
@@ -55,6 +57,19 @@ FEATURES = [
     "humidity",            # DHT, %RH
 ]
 META_COLUMNS = ["session_id", "window_start_s"]
+
+# Model fokus tim ML (notebook "Sensor-Based Focus Classification"): satu bacaan sensor per baris,
+# urutan = kolom model.
+FOCUS_FEATURES = [
+    "temperature",                # DHT, °C
+    "humidity",                   # DHT, %RH
+    "light_raw",                  # LDR, ADC mentah 0-4095 (makin tinggi makin terang)
+    "motion",                     # PIR 0/1
+    "temp_humidity_interaction",  # temperature x humidity
+    "light_ratio",                # light_raw / 4095
+    "motion_active",              # 1 kalau motion > 0
+]
+FOCUS_MODEL_FILE = "focusbuddy_focus_classifier.joblib"  # hasil joblib.dump di notebook, taruh di models/
 LABEL_COLUMN = "label"
 
 # --- MQTT ---------------------------------------------------------------------
@@ -72,6 +87,6 @@ TOPIC_COMMAND = f"{TOPIC_PREFIX}/command"        # inference service -> ESP32 De
 DEVICE_BROKER = "broker.emqx.io"
 DEVICE_PORT = 1883
 TOPIC_DEVICE_SENSORS = f"{TOPIC_PREFIX}/stage3/icha/sensors"
-TOPIC_DEVICE_SESSION = f"{TOPIC_PREFIX}/stage3/icha/issession"  # status sesi dari alat, tiap berubah (lihat mqtt_relay.py)
+TOPIC_DEVICE_SESSION = f"{TOPIC_PREFIX}/stage3/icha/issession"  # status sesi dari alat (lihat mqtt_relay.py)
 
 BUZZ_COOLDOWN_S = 60  # buzzer maksimal sekali per menit saat prediksi HIGH

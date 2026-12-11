@@ -111,13 +111,13 @@ class TestPattern:
         assert heights == [24, 57, 90]
 
     def test_pickups_are_fallback_per_bar(self) -> None:
-        # 3 batang x 1 menit: 3x, 0x, 1x angkat per menit (ambang sesi.js: <0,4 rendah, <1 sedang)
+        # 3 batang x 1 menit: 3x, 0x, 1x angkat per menit (<0,4 fokus tinggi, <1 sedang, sisanya rendah)
         pattern, heights = build_pattern(180, [], [5, 10, 20, 130])
-        assert pattern == ["HIGH", "LOW", "HIGH"]
-        assert heights == [90, 24, 64]
+        assert pattern == ["LOW", "HIGH", "LOW"]
+        assert heights == [24, 90, 50]
         # 11 batang x ~5,5 menit: 3x angkat = 0,55 per menit
         pattern, _ = build_pattern(3600, [], [10, 20, 30])
-        assert pattern[0] == "MODERATE" and pattern[1:] == ["LOW"] * 10
+        assert pattern[0] == "MODERATE" and pattern[1:] == ["HIGH"] * 10
 
     def test_point_at_end_goes_to_last_bar(self) -> None:
         pattern, _ = build_pattern(180, [PredictionPoint(180, "HIGH")], [])
@@ -152,19 +152,19 @@ class TestSummarize:
         ]
         s = _summ(predictions=preds)
         assert s.level == "LOW"  # rata-rata LOW 0,6 > HIGH 0,233
-        assert s.score == round(100 * (0.6 + 0.5 * (0.5 / 3)))
+        assert s.score == round(100 * ((0.7 / 3) + 0.5 * (0.5 / 3)))  # skor = peluang fokus tinggi + separuh sedang
         assert s.data_source == "device"
 
     def test_prediction_without_proba_counts_as_one_hot(self) -> None:
         s = _summ(predictions=[PredictionPoint(10, "HIGH"), PredictionPoint(20, "HIGH"), PredictionPoint(30, "LOW")])
-        assert s.level == "HIGH" and s.score == 33
+        assert s.level == "HIGH" and s.score == 67
 
     def test_fallback_from_pickups_when_model_silent(self) -> None:
         readings = [ReadingPoint(t) for t in range(0, 600, 10)]
         low = _summ(readings=readings, pickup_times=[100])  # 0,1 per menit
         mod = _summ(readings=readings, pickup_times=[1, 2, 3, 4])  # 0,4 per menit
         high = _summ(readings=readings, pickup_times=list(range(1, 11)))  # 1 per menit
-        assert (low.level, mod.level, high.level) == ("LOW", "MODERATE", "HIGH")
+        assert (low.level, mod.level, high.level) == ("HIGH", "MODERATE", "LOW")  # jarang diangkat = fokus tinggi
         assert low.score == 96 and high.score == 55
 
     def test_sensor_without_dock_does_not_guess_focus(self) -> None:
@@ -175,9 +175,9 @@ class TestSummarize:
         assert (s.level, s.score, s.pickups, s.streak_s) == (None, None, None, None)
         assert s.pattern == [] and s.light == 400
 
-    def test_dock_without_pickups_is_low(self) -> None:
+    def test_dock_without_pickups_is_high_focus(self) -> None:
         s = _summ(readings=[ReadingPoint(t, dock=1) for t in range(0, 600, 10)])
-        assert (s.level, s.score, s.pickups, s.streak_s) == ("LOW", 100, 0, 600)
+        assert (s.level, s.score, s.pickups, s.streak_s) == ("HIGH", 100, 0, 600)
 
     def test_predictions_without_dock(self) -> None:
         s = _summ(readings=[ReadingPoint(0, light=400)], predictions=[PredictionPoint(10, "HIGH")])
